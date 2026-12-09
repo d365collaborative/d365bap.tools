@@ -75,7 +75,7 @@ function Get-PpeSynapseLinkProfile {
 		$colProfiles = @(
 			Get-PpeLinkDataCollection -BaseUri $baseUri `
 				-Headers $hashHeadersWebApi `
-				-Query 'synapselinkprofiles?$expand=datalakefolder($select=name,datalakefolder_uniquename,isexternallake,containerendpoint;$expand=synapsedatabases($select=lakehouseworkspaceid,lakehouseid,lakehouseconnectionid))' |
+				-Query 'synapselinkprofiles?$expand=datalakefolder($select=name,datalakefolder_uniquename,isexternallake,containerendpoint,accesstype;$expand=synapsedatabases($select=lakehouseworkspaceid,lakehouseid,lakehouseconnectionid))' |
 			Where-Object {
 				(@($_.name, $_.uniquename) -like $Name)
 			} | Sort-Object -Property 'name'
@@ -117,9 +117,11 @@ function Get-PpeSynapseLinkProfile {
 					if ($hashProfileFlags[$_.synapselinkprofileid].LinkedToFabric -eq $true) { 'Fabric' }
 					elseif (($_.datalakefolder.isexternallake) `
 							-or ($_.datalakefolder.containerendpoint)) { 'DataLake' }
-					else { 'Internal' }
+					else { 'Managed' }
 				}
    },
+			@{ Name = "AccessType"; Expression = { "$($_.datalakefolder.accesstype)" } },
+			@{ Name = "IsLegacy"; Expression = { "$($_.datalakefolder.accesstype)" -eq 'Legacy' } },
 			@{ Name = "CreatedBy"; Expression = { $_.'_createdby_value@OData.Community.Display.V1.FormattedValue' } },
 			"statecode as State",
 			"statuscode as Status",

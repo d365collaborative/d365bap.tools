@@ -12,16 +12,22 @@
                         <Width>30</Width>
                     </TableColumnHeader>
                     <TableColumnHeader>
-                        <Width>11</Width>
+                        <Width>10</Width>
                     </TableColumnHeader>
                     <TableColumnHeader>
-                        <Width>13</Width>
-                    </TableColumnHeader>
-                    <TableColumnHeader>
-                        <Width>11</Width>
+                        <Width>10</Width>
                     </TableColumnHeader>
                     <TableColumnHeader>
                         <Width>20</Width>
+                    </TableColumnHeader>
+                    <TableColumnHeader>
+                        <Width>18</Width>
+                    </TableColumnHeader>
+                    <TableColumnHeader>
+                        <Width>11</Width>
+                    </TableColumnHeader>
+                    <TableColumnHeader>
+                        <Width>12</Width>
                     </TableColumnHeader>
                 </TableHeaders>
                 <TableRowEntries>
@@ -34,13 +40,19 @@
                                 <PropertyName>RowType</PropertyName>
                             </TableColumnItem>
                             <TableColumnItem>
-                                <PropertyName>FabricStatus</PropertyName>
+                                <PropertyName>Kind</PropertyName>
+                            </TableColumnItem>
+                            <TableColumnItem>
+                                <PropertyName>SyncStatus</PropertyName>
+                            </TableColumnItem>
+                            <TableColumnItem>
+                                <PropertyName>LastSynchronizedOn</PropertyName>
                             </TableColumnItem>
                             <TableColumnItem>
                                 <PropertyName>RecordCount</PropertyName>
                             </TableColumnItem>
                             <TableColumnItem>
-                                <PropertyName>LastSynchronizedOn</PropertyName>
+                                <PropertyName>FabricStatus</PropertyName>
                             </TableColumnItem>
                         </TableColumnItems>
                     </TableRowEntry>

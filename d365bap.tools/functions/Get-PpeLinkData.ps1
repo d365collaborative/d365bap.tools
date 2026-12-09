@@ -11,13 +11,13 @@
         Environment name, environment GUID (PPAC), or LCS environment ID.
 
     .PARAMETER LinkType
-        Limits the results to Fabric or data lake links.
+        Limits the results to Fabric, data lake, or managed links.
 
     .PARAMETER ExpandLakehouse
         Resolves the Fabric lakehouse name and the OneLake tables path.
 
-    .PARAMETER IncludeInternal
-        Includes internal profiles without a Fabric link or external lake.
+    .PARAMETER IncludeManaged
+        Includes managed profiles that Maker hides.
 
     .EXAMPLE
         PS C:\> Get-PpeLinkData -EnvironmentId "ContosoEnv"
@@ -50,20 +50,21 @@ function Get-PpeLinkData {
 		[ValidateNotNullOrEmpty()]
 		[string] $EnvironmentId,
 
-		[ValidateSet('Fabric', 'DataLake')]
+		[ValidateSet('Fabric', 'DataLake', 'Managed')]
 		[string] $LinkType,
 
 		[switch] $ExpandLakehouse,
 
-		[switch] $IncludeInternal
+		[switch] $IncludeManaged
 	)
 
 	process {
 		$colProfiles = @(
 			Get-PpeSynapseLinkProfile -EnvironmentId $EnvironmentId |
 			Where-Object {
-				(($IncludeInternal) `
-					-or ($_.LinkType -ne 'Internal')) `
+				(($IncludeManaged) `
+					-or ($LinkType -eq 'Managed') `
+					-or ($_.LinkType -ne 'Managed')) `
 					-and ((-not $LinkType) `
 						-or ($_.LinkType -eq $LinkType))
 			}

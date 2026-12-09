@@ -21,8 +21,8 @@
     .PARAMETER Kind
         Limits results to Dataverse or FinOps. The default includes both.
 
-    .PARAMETER IncludeInternal
-        Includes memberships on internal profiles.
+    .PARAMETER IncludeManaged
+        Includes memberships on managed profiles.
 
     .PARAMETER AsExcelOutput
         Exports the retrieved tables to an Excel workbook.
@@ -85,7 +85,7 @@ function Get-PpeLinkDataTable {
 		[ValidateSet('Dataverse', 'FinOps')]
 		[string] $Kind,
 
-		[switch] $IncludeInternal,
+		[switch] $IncludeManaged,
 
 		[switch] $AsExcelOutput
 	)
@@ -123,11 +123,11 @@ function Get-PpeLinkDataTable {
 
 		$hashProfilesById = @{}
 		$hasProfileFilter = $PSBoundParameters.ContainsKey('LinkProfileId')
-		$includeInternalProfiles = ($IncludeInternal) `
+		$includeManagedProfiles = ($IncludeManaged) `
 			-or ($hasProfileFilter)
 
 		$colProfiles = @(Get-PpeLinkData -EnvironmentId $EnvironmentId `
-				-IncludeInternal:$includeInternalProfiles)
+				-IncludeManaged:$includeManagedProfiles)
 
 		foreach ($itemProfile in $colProfiles) {
 			$hashProfilesById[$itemProfile.LinkProfileId] = $itemProfile
@@ -306,6 +306,8 @@ function Get-PpeLinkDataTable {
 			@{ Name = "LastSyncState"; Expression = { $hashExternalByTableId[$_.synapselinkprofileentityid].lastsyncstate } },
 			@{ Name = "LakehouseShortcutState"; Expression = { $hashExternalByTableId[$_.synapselinkprofileentityid].lakehouseshortcutstate } },
 			@{ Name = "InitialSyncState"; Expression = { $hashStates[$_.synapselinkprofileentityid].initialsyncstate } },
+			@{ Name = "SyncState"; Expression = { $hashStates[$_.synapselinkprofileentityid].syncstate } },
+			@{ Name = "MetadataState"; Expression = { $hashStates[$_.synapselinkprofileentityid].metadatastate } },
 			@{ Name = "InitialSyncCompletedOn"; Expression = { $hashStates[$_.synapselinkprofileentityid].initialsyncprocesscompletedtime } },
 			@{ Name = "ExternalStateId"; Expression = { $hashExternalByTableId[$_.synapselinkprofileentityid].synapselinkexternaltablestateid } },
 			@{ Name = "ErrorDetails"; Expression = { $hashTableDetails[$_.synapselinkprofileentityid].ErrorDetails } },

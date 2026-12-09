@@ -22,6 +22,10 @@ Add-PpeSolution -EnvironmentId "es-ude-motz-01" -Path "C:\temp\solution.zip"
 Invoke-PpePublishAllCustomizations -EnvironmentId "es-ude-motz-01"
 ```
 
+## Link data
+
+- Fabric and data lake links, their tables, lake shortcuts and schedules - see [LinkData](LinkData).
+
 ## Publishers
 
 - Get-PpePublisher - the publishers an environment knows.

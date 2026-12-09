@@ -165,6 +165,7 @@
 		, 'Get-PpeLinkData'
 		, 'Get-PpeLinkDataAvailableTable'
 		, 'Get-PpeLinkDataLakeTable'
+		, 'Get-PpeLinkDataSchedule'
 		, 'Get-PpeLinkDataTable'
 		, 'Get-PpeLinkDataTableState'
 
