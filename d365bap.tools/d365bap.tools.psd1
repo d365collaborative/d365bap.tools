@@ -161,6 +161,12 @@
 		, 'Get-PpeOdataEntity'
 		, 'Get-PpeOperation'
 		, 'Get-PpeCustomApi'
+		, 'Get-PpeDataLakeFolder'
+		, 'Get-PpeLinkData'
+		, 'Get-PpeLinkDataAvailableTable'
+		, 'Get-PpeLinkDataLakeTable'
+		, 'Get-PpeLinkDataTable'
+		, 'Get-PpeLinkDataTableState'
 
 		, 'Get-PpePublisher'
 
