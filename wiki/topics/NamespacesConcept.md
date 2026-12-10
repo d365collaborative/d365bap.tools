@@ -1,5 +1,6 @@
 <!--
 topic: d365bap.tools.Namespaces
+parent: d365bap.tools
 keywords: namespaces, abbreviations, command groups, bap, ppac, fscm, ppe, ude, unified, graph
 -->
 

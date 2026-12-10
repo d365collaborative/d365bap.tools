@@ -1,5 +1,6 @@
 <!--
 topic: d365bap.tools.Ppe.LinkData
+parent: d365bap.tools.Ppe
 keywords: link data, fabric, synapse, data lake, dataverse, finance and operations, shortcuts
 -->
 

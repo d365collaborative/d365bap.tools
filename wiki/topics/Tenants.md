@@ -1,5 +1,6 @@
 <!--
 topic: d365bap.tools.Tenants
+parent: d365bap.tools
 keywords: tenant, tenants, switch, context, azure ad, entra, tenant details
 -->
 

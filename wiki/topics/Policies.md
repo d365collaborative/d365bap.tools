@@ -1,5 +1,6 @@
 <!--
 topic: d365bap.tools.Policies
+parent: d365bap.tools
 keywords: policies, dlp, acp, rule based, governance, environment groups, tenant policy
 -->
 

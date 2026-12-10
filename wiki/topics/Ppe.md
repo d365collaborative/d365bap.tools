@@ -1,5 +1,6 @@
 <!--
 topic: d365bap.tools.Ppe
+parent: d365bap.tools
 keywords: ppe, power platform environment, maker, solutions, publishers, custom api, odata, publish customizations
 -->
 

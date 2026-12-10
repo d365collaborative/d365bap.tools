@@ -67,8 +67,8 @@ matching section by name or alias, with a nonempty `Default: ...`, `Defaults
  to ...`, or `Default value is ...` line in its final paragraph. The rule does
 not compare that text to the actual value. NOTES permits at most one `Tags:`
 line with at least two nonempty comma-separated entries and any number of
-nonempty `Author:` lines; no other lines are allowed. Other sections, including
-LINK, have no section-specific checks here.
+nonempty `Author:` lines; no other lines are allowed. Other sections have no
+section-specific checks here; the topic rule owns LINK.
 
 ## Examples
 
@@ -85,6 +85,16 @@ splatting are reported. Omitted code defaults and defaults described in
 parameter help also need a line, except implicit wildcard search defaults.
 Explicit wildcard arguments still need explanation. These are textual coverage
 checks, not execution or proof that an explanation is accurate.
+
+## Topic links
+
+A public function in `functions/<Name>.ps1` links exactly one about_ topic in
+`.LINK`, for example `about_d365bap.tools.Ppe`. The topic needs a source in
+`wiki/topics`, its parent chain reaches the root topic without a cycle, and the
+same topic may not repeat. External URLs remain allowed as secondary links.
+`PSHelpTopic` owns these checks. Files in
+`build/ps1-lint/baselines/PSHelpTopic.txt` are known debt and stay excused until
+fixed; that baseline may only shrink.
 
 ## Analysis limits and future work
 
@@ -113,6 +123,7 @@ Validation:
 ```powershell
 pwsh -NoProfile -File build/Test-Ps1ExampleHelp.ps1
 pwsh -NoProfile -File build/Test-Ps1CommentRule.ps1
+pwsh -NoProfile -File build/Test-Ps1HelpTopicRule.ps1
 ```
 
 The suite includes combined help/comment fixtures for complete public help,

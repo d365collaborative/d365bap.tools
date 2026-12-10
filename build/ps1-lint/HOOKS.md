@@ -26,7 +26,7 @@ What runs on PowerShell files:
   only for module function files, where `PSUseShouldProcessConvention` replaces
   it; build scripts keep the built-in check.
   Repository rules: `PSOnlyCommentBasedHelp`,
-  `PSHelpStructure`, `PSHelpSynopsis/Description/Parameter/Notes/Example`,
+  `PSHelpStructure`, `PSHelpSynopsis/Description/Parameter/Notes/Example`, `PSHelpTopic`,
   `PSAvoidCommandAliases` / `PSAvoidParameterAliases`,
   `PSUseWildcardParameterContract`, `PSAvoidRedundantParameterAttribute`,
   `PSUseValidateNotNullOrEmpty`, `PSAvoidShorthandMandatory`,

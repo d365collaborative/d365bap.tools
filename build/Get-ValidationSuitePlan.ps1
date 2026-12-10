@@ -64,6 +64,11 @@ $script:SuitePattern = [ordered]@{
 		'^build/vsts-build\.ps1$'
 		'^build/Test-ModulePublication\.ps1$'
 	)
+	'Test-AboutTopics.ps1'                   = @(
+		'^wiki/topics(/|$)'
+		'^build/generate-about-topics\.ps1$'
+		'^build/Test-AboutTopics\.ps1$'
+	)
 	'Test-Ps1ExampleHelp.ps1'                = @(
 		'^build/ps1-lint/'
 		'^build/Test-Ps1ExampleHelp\.ps1$'

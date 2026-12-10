@@ -1,5 +1,6 @@
 <!--
 topic: d365bap.tools.Fscm
+parent: d365bap.tools
 keywords: fscm, finance and operations, odata, rest, dmf, entities, actions, token, installed models
 -->
 

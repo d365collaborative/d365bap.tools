@@ -1,5 +1,6 @@
 <!--
 topic: d365bap.tools.Operations
+parent: d365bap.tools
 keywords: operations, async, long running, correlation id, wait, poll, history, d365 operation
 -->
 
