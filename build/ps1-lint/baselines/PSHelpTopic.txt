@@ -155,7 +155,6 @@ Set-BapEnvironmentLinkEnterprisePolicy.ps1
 Set-BapEnvironmentVirtualEntity.ps1
 Set-BapTenantDetail.ps1
 Set-BapToolsAuthProvider.ps1
-Set-FscmUserAccess.ps1
 Set-PpacAdminMode.ps1
 Set-PpacEnvironmentDlpPolicy.ps1
 Set-PpacSecurityGroup.ps1

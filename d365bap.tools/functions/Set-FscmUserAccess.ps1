@@ -2,132 +2,139 @@
 <#
     .SYNOPSIS
         Enable or disable user access in a Dynamics 365 Finance & Operations environment
-        
+
     .DESCRIPTION
-        Updates the Enabled flag on one or more users in the SystemUsers OData endpoint of a Dynamics 365 Finance & Operations (FSCM) environment.
-        
-        Users can be identified by their FscmUserId, UPN, alias, email address, or display name.
-        Use -Enabled to grant access; omit it (or use -Enabled:$false) to revoke access.
-        
+        Updates the access flag for accounts in the SystemUsers OData endpoint of a Dynamics 365 Finance & Operations (FSCM) environment.
+
+        Each account is matched by FscmUserId, UPN, alias, email address, or display name.
+
     .PARAMETER EnvironmentId
-        The id of the environment you want to update users in.
-        
-        This can be obtained from the Get-BapEnvironment cmdlet.
-        
+        The id of the environment to update.
+
+        Get valid ids from Get-BapEnvironment.
+
     .PARAMETER User
-        The user(s) to update.
-        
-        Accepts one or more identifiers per user. Each value is matched against: FscmUserId, UPN, alias, email address, and display name — in that order.
-        
+        One or more users. Each value matches FscmUserId, UPN, alias, email, or name, in that order.
+
     .PARAMETER Enabled
-        Switch to enable the user account(s).
-        
-        Omit this switch (default) to disable the user account(s).
-        
+        Switch to enable the account.
+
+        Omit it (default) to disable the account.
+
     .EXAMPLE
         PS C:\> Set-FscmUserAccess -EnvironmentId "eec2c631-a3ec-4b02-8ebc-b67f89e77ba0" -User "john.doe@contoso.com" -Enabled
-        
-        Enables user john.doe@contoso.com in the specified environment.
-        
+
+        Enables the account in the specified environment.
+        It uses -EnvironmentId eec2c631-a3ec-4b02-8ebc-b67f89e77ba0.
+        It uses -User john.doe@contoso.com.
+        It uses -Enabled to grant access.
+
     .EXAMPLE
         PS C:\> Set-FscmUserAccess -EnvironmentId "eec2c631-a3ec-4b02-8ebc-b67f89e77ba0" -User "john.doe@contoso.com"
-        
-        Disables user john.doe@contoso.com in the specified environment.
-        
+
+        Disables the account in the specified environment.
+        It uses -EnvironmentId eec2c631-a3ec-4b02-8ebc-b67f89e77ba0.
+        It uses -User john.doe@contoso.com.
+        It omits -Enabled, so the account is disabled.
+
     .EXAMPLE
         PS C:\> Set-FscmUserAccess -EnvironmentId "eec2c631-a3ec-4b02-8ebc-b67f89e77ba0" -User "john.doe@contoso.com","jane.doe@contoso.com" -Enabled
-        
-        Enables both john.doe and jane.doe in the specified environment.
-        
+
+        Enables two accounts in the specified environment.
+        It uses -EnvironmentId eec2c631-a3ec-4b02-8ebc-b67f89e77ba0.
+        It uses -User for both accounts.
+        It uses -Enabled to grant access.
+
     .NOTES
         Author: Mötz Jensen (@Splaxi)
+
+    .LINK
+        about_d365bap.tools.Fscm
 #>
 function Set-FscmUserAccess {
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSUseShouldProcessForStateChangingFunctions", "")]
-    [CmdletBinding()]
-    param (
-        [Parameter (Mandatory = $true)]
-        [string] $EnvironmentId,
-        
-        [Parameter (Mandatory = $true)]
-        [string[]] $User,
+	[Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSUseShouldProcessForStateChangingFunctions", "")]
+	[CmdletBinding()]
+	param (
+		[Parameter (Mandatory = $true)]
+		[string] $EnvironmentId,
 
-        [switch] $Enabled
-    )
-    
-    begin {
-        # Make sure all *BapEnvironment* cmdlets will validate that the environment exists prior running anything.
-        $envObj = Get-BapEnvironment `
-            -EnvironmentId $EnvironmentId | `
-            Select-Object -First 1
+		[Parameter (Mandatory = $true)]
+		[string[]] $User,
 
-        if ($null -eq $envObj) {
-            $messageString = "The supplied EnvironmentId: <c='em'>$EnvironmentId</c> didn't return any matching environment details. Please verify that the EnvironmentId is correct - try running the <c='em'>Get-BapEnvironment</c> cmdlet."
-            Write-PSFMessage -Level Important -Message $messageString
-            Stop-PSFFunction -Message "Stopping because environment was NOT found based on the id." -Exception $([System.Exception]::new($($messageString -replace '<[^>]+>', '')))
-        }
+		[switch] $Enabled
+	)
 
-        if (Test-PSFFunctionInterrupt) { return }
+	begin {
+		$envObj = Get-Environment -EnvironmentId $EnvironmentId |
+		Select-Object -First 1
 
-        $baseUri = $envObj.FnOEnvUri -replace '.com/', '.com'
-        
-        $secureToken = Get-BapAccessToken -ResourceUrl $baseUri
-        $tokenFnoOdataValue = ConvertFrom-SecureString -AsPlainText -SecureString $secureToken
+		$baseUri = $envObj.FnOEnvUri -replace '.com/', '.com'
 
-        $headersFnO = @{
-            "Authorization" = "Bearer $($tokenFnoOdataValue)"
-            "Content-Type"  = "application/json;charset=utf-8"
-        }
-    
-        $colUsers = Get-FscmUser `
-            -EnvironmentId $envObj.PpacEnvId
-    }
-    
-    process {
-        if (Test-PSFFunctionInterrupt) { return }
+		$objSecureToken = Get-BapAccessToken -ResourceUrl $baseUri
+		$tokenFnoOdataValue = ConvertFrom-SecureString -AsPlainText `
+			-SecureString $objSecureToken
 
-        foreach ($upn in $User) {
-            $matchedUser = $colUsers | Where-Object {
-                $_.FscmUserId -eq $upn `
-                    -or $_.Upn -eq $upn `
-                    -or $_.Alias -eq $upn `
-                    -or $_.Email -eq $upn `
-                    -or $_.Name -eq $upn
-            } | Select-Object -First 1
-       
-            if ($null -eq $matchedUser) {
-                $messageString = "The supplied User: <c='em'>$upn</c> didn't return any matching user details in the Dynamics 365 ERP environment. Please verify that the User is correct - try running the <c='em'>Get-FscmUser</c> cmdlet."
-                Write-PSFMessage -Level Important -Message $messageString
-                continue
-            }
-        
-            $tmpId = $matchedUser.UserId
-            
-            $payloadUser = [PsCustomObject][ordered]@{
-                "Enabled" = [bool]$Enabled
-            } | ConvertTo-Json
-                    
-            $parmsUser = @{
-                Method = "Patch"
-                Uri    = $baseUri + "/data/SystemUsers(UserID='$tmpId')"
-            }
-        
-            Invoke-RestMethod @parmsUser `
-                -Headers $headersFnO `
-                -Body $payloadUser `
-                -ContentType $headersFnO.'Content-Type' `
-                -StatusCodeVariable statusUser > $null 4> $null
+		$hashHeadersFnO = @{
+			"Authorization" = "Bearer $($tokenFnoOdataValue)"
+			"Content-Type"  = "application/json;charset=utf-8"
+		}
 
-            if (-not $statusUser -like "2*" ) {
-                $messageString = "Something went wrong when updating the user: <c='em'>$upn</c> in the Dynamics 365 ERP environment. HTTP Status Code: <c='em'>$statusUser</c>. Please investigate."
-                Write-PSFMessage -Level Warning -Message $messageString
-                Stop-PSFFunction -Message "Stopping because user could not be updated." -Exception $([System.Exception]::new($($messageString -replace '<[^>]+>', '')))
-                return
-            }
-        }
-    }
+		$colUsers = Get-FscmUser `
+			-EnvironmentId $envObj.PpacEnvId
+	}
 
-    end {
-        
-    }
+	process {
+		if (Test-PSFFunctionInterrupt) { return }
+
+		foreach ($itemUpn in $User) {
+			$tmpMatchedUser = $colUsers |
+			Where-Object {
+				($_.FscmUserId -eq $itemUpn) `
+					-or ($_.Upn -eq $itemUpn) `
+					-or ($_.Alias -eq $itemUpn) `
+					-or ($_.Email -eq $itemUpn) `
+					-or ($_.Name -eq $itemUpn)
+			} | Select-Object -First 1
+
+			if ($null -eq $tmpMatchedUser) {
+				$messageString = "The supplied User: <c='em'>$itemUpn</c> didn't return any matching user details in the Dynamics 365 ERP environment. Please verify that the User is correct - try running the <c='em'>Get-FscmUser</c> cmdlet."
+				Write-PSFMessage -Level Important `
+					-Message $messageString
+
+				continue
+			}
+
+			$tmpId = $tmpMatchedUser.UserId
+
+			$payloadUser = [PsCustomObject][ordered]@{
+				"Enabled" = [bool]$Enabled
+			} | ConvertTo-Json
+
+			$tmpParmsUser = @{
+				Method = "Patch"
+				Uri    = $baseUri + "/data/SystemUsers(UserID='$tmpId')"
+			}
+
+			Invoke-RestMethod @tmpParmsUser `
+				-Headers $hashHeadersFnO `
+				-Body $payloadUser `
+				-ContentType $hashHeadersFnO.'Content-Type' `
+				-StatusCodeVariable statusUser > $null 4> $null
+
+			if (-not ($statusUser -like "2*") ) {
+				$messageString = "Something went wrong when updating the user: <c='em'>$itemUpn</c> in the Dynamics 365 ERP environment. HTTP Status Code: <c='em'>$statusUser</c>. Please investigate."
+				Write-PSFMessage -Level Warning `
+					-Message $messageString
+
+				Stop-PSFFunction -Message "Stopping because user could not be updated." `
+					-Exception $([System.Exception]::new($($messageString -replace '<[^>]+>', '')))
+
+				return
+			}
+		}
+	}
+
+	end {
+
+	}
 }
