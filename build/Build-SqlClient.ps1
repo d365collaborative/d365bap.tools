@@ -26,6 +26,7 @@ try {
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.SqlClient" Version="*" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="*" />
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
   </ItemGroup>
 </Project>
 "@ | Set-Content -LiteralPath $project -Encoding utf8
