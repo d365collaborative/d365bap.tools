@@ -33,8 +33,10 @@
 #>
 function Switch-BapTenant {
 	[CmdletBinding()]
+	[OutputType([void])]
 	param (
 		[Parameter(Mandatory = $true)]
+		[ValidateNotNullOrEmpty()]
 		[string] $Id,
 
 		[switch] $Force
