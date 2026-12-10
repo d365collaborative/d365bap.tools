@@ -54,17 +54,20 @@
 function Add-FscmEntraApplication {
 	[Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSUseShouldProcessForStateChangingFunctions", "")]
 	[CmdletBinding()]
+	[OutputType('D365Bap.Tools.FscmEntraApplication')]
 	param (
 		[Parameter (Mandatory = $true)]
+		[ValidateNotNullOrEmpty()]
 		[string] $EnvironmentId,
 
 		[Parameter (Mandatory = $true)]
+		[ValidateNotNullOrEmpty()]
 		[string] $ClientId,
 
 		[string] $Name,
 
 		[Parameter (Mandatory = $true)]
-		[Alias('RoleName')]
+		[ValidateNotNullOrEmpty()]
 		[string] $MappedUser
 	)
 
