@@ -1,14 +1,13 @@
 ﻿<#
-Add all things you want to run before importing the main function code.
+    .SYNOPSIS
+        Lists files loaded before the module functions.
 
-WARNING: ONLY provide paths to files!
-
-After building the module, this file will be completely ignored, adding anything but paths to files ...
-- Will not work after publishing
-- Could break the build process
+    .DESCRIPTION
+        Every path listed here is dot-sourced by the importer before the functions. Only paths are listed.
 #>
+[CmdletBinding()]
+param()
 
 $moduleRoot = Split-Path (Split-Path $PSScriptRoot)
 
-# Load the strings used in messages
 "$moduleRoot\internal\scripts\strings.ps1"

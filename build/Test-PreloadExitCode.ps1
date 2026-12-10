@@ -16,13 +16,18 @@ function az {
 
 $initialExitCode = $global:LASTEXITCODE
 try {
-	foreach ($file in @('token-preload.ps1', 'finopsversion-preload.ps1')) {
+	$hashPreloads = [ordered]@{
+		'token-preload.ps1'         = 'Start-BapTokenPreload'
+		'finopsversion-preload.ps1' = 'Start-FinOpsVersionPreload'
+	}
+	foreach ($file in $hashPreloads.Keys) {
 		$source = Join-Path $root "d365bap.tools/internal/sdk/$file"
+		. $source
 		foreach ($previousExitCode in @(0, 37)) {
 			foreach ($nativeErrors in @($false, $true)) {
 				$PSNativeCommandUseErrorActionPreference = $nativeErrors
 				$global:LASTEXITCODE = $previousExitCode
-				. $source
+				& $hashPreloads[$file]
 				if ($global:LASTEXITCODE -ne $previousExitCode) {
 					throw "$file changed caller exit code $previousExitCode to $global:LASTEXITCODE (native errors: $nativeErrors)."
 				}

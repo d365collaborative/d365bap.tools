@@ -917,5 +917,3 @@ function Get-ProvisioningTenantDefault {
 }
 
 Import-ProvisioningCache
-Start-ProvisioningCacheRefresh
-Start-ProvisioningCatalogPreload

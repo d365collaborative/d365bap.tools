@@ -1,13 +1,10 @@
-﻿# Warms the FinOps version cache on import.
-# Registers the background preload for the version catalog. All failures stay silent.
-
-function Start-FinOpsVersionPreload {
+﻿function Start-FinOpsVersionPreload {
 	<#
         .SYNOPSIS
             Warms the FinOps version cache in the background.
 
         .DESCRIPTION
-            Starts a throttled background job that fetches the catalog. Results assign directly, never wrapped, as Invoke-RestMethod emits arrays non-enumerated.
+            Starts a throttled background job that fetches the catalog. Results assign directly, never wrapped, as Invoke-RestMethod emits arrays non-enumerated. Failures stay silent.
 
         .PARAMETER MaxAgeHours
             Maximum cache age in hours before refetching.
@@ -35,10 +32,10 @@ function Start-FinOpsVersionPreload {
 		if (-not $azContext) {
 			$azCommand = Get-Command az -ErrorAction SilentlyContinue
 			$azLoggedIn = $false
-			if ($null -ne $azCommand) {
+			if (-not ($null -eq $azCommand)) {
 				$previousExitCode = $global:LASTEXITCODE
 				try {
-					$null = & az account show -o json 2>$null
+					& az account show -o json 2>$null > $null
 					if ($LASTEXITCODE -eq 0) { $azLoggedIn = $true }
 				}
 				finally {
@@ -46,22 +43,34 @@ function Start-FinOpsVersionPreload {
 				}
 			}
 			if (-not $azLoggedIn) {
-				Write-PSFMessage -Level Verbose -Message 'FinOps version preload skipped: no Az login detected.'
+				Write-PSFMessage -Level Verbose `
+					-Message 'FinOps version preload skipped: no Az login detected.'
+
 				return
 			}
 		}
 
-		$cachedCatalog = Get-FinOpsVersionCache -MaxAgeHours $MaxAgeHours -ErrorAction SilentlyContinue
+		$objCachedCatalog = Get-FinOpsVersionCache -MaxAgeHours $MaxAgeHours `
+			-ErrorAction SilentlyContinue
 
 		$cacheComplete = $false
 
-		if ($null -ne $cachedCatalog -and $null -ne $cachedCatalog.versions -and $null -ne $cachedCatalog.builds) {
+		if ((-not ($null -eq $objCachedCatalog)) `
+				-and (-not ($null -eq $objCachedCatalog.versions)) `
+				-and (-not ($null -eq $objCachedCatalog.builds))) {
 			$cacheComplete = $true
 
-			foreach ($catalogEntry in @($cachedCatalog.versions)) {
-				$entryTrack = if ($null -ne $catalogEntry.AppBuild) { "$($catalogEntry.AppBuild)" } else { "$($catalogEntry.appBuild)" }
+			foreach ($itemCatalogEntry in @($objCachedCatalog.versions)) {
+				$entryTrack = if (-not ($null -eq $itemCatalogEntry.AppBuild)) {
+					"$($itemCatalogEntry.AppBuild)"
+				}
+				else {
+					"$($itemCatalogEntry.appBuild)"
+				}
 
-				if ([string]::IsNullOrWhiteSpace($entryTrack) -or $null -eq $cachedCatalog.builds."$entryTrack" -or @($cachedCatalog.builds."$entryTrack").Count -eq 0) {
+				if (([string]::IsNullOrWhiteSpace($entryTrack)) `
+						-or ($null -eq $objCachedCatalog.builds."$entryTrack") `
+						-or (@($objCachedCatalog.builds."$entryTrack").Count -eq 0)) {
 					$cacheComplete = $false
 					break
 				}
@@ -70,20 +79,28 @@ function Start-FinOpsVersionPreload {
 
 		if ($cacheComplete) { return }
 
-		$runningPreload = Get-Job -Name 'd365bap.tools.finopsversion.preload' -ErrorAction SilentlyContinue | Where-Object State -eq 'Running'
+		$runningPreload = Get-Job -Name 'd365bap.tools.finopsversion.preload' `
+			-ErrorAction SilentlyContinue |
+		Where-Object State -eq 'Running'
 
 		if ($runningPreload) { return }
-		Get-Job -Name 'd365bap.tools.finopsversion.preload' -ErrorAction SilentlyContinue | Remove-Job -Force -ErrorAction SilentlyContinue
+		Get-Job -Name 'd365bap.tools.finopsversion.preload' `
+			-ErrorAction SilentlyContinue |
+		Remove-Job -Force `
+			-ErrorAction SilentlyContinue
 
-		$authProvider = Get-PSFConfigValue -FullName 'd365bap.tools.auth.provider' -Fallback 'AzAccount'
+		$authProvider = Get-PSFConfigValue -FullName 'd365bap.tools.auth.provider' `
+			-Fallback 'AzAccount'
 
-		$null = Start-Job -Name 'd365bap.tools.finopsversion.preload' -ScriptBlock {
-			param ([string] $CachePath, [string] $AuthProvider)
+		Start-Job -Name 'd365bap.tools.finopsversion.preload' `
+			-ScriptBlock {
+			param ([string] $CachePath, [string] $AuthProvider, [string] $ApiVersion)
 
 			try {
 				if ($AuthProvider -eq 'AzCli') {
 					$probe = & az account show -o json 2>$null
-					if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace("$probe")) { return }
+					if (($LASTEXITCODE -ne 0) `
+							-or ([string]::IsNullOrWhiteSpace($probe))) { return }
 				}
 				else {
 					Import-Module Az.Accounts -ErrorAction Stop
@@ -96,19 +113,25 @@ function Start-FinOpsVersionPreload {
 
 				if ($AuthProvider -eq 'AzCli') {
 					$tokenRaw = & az account get-access-token --resource 'https://service.powerapps.com/' --query accessToken -o tsv 2>$null
-					if ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace("$tokenRaw")) { $bapToken = "$tokenRaw".Trim() }
+					if (($LASTEXITCODE -eq 0) `
+							-and (-not ([string]::IsNullOrWhiteSpace($tokenRaw)))) { $bapToken = "$tokenRaw".Trim() }
+
 					$accountRaw = & az account show --query '{user:user.name, tenant:tenantId}' -o json 2>$null
-					if ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace("$accountRaw")) {
-						$accountObj = "$accountRaw" | ConvertFrom-Json -ErrorAction Stop
+					if (($LASTEXITCODE -eq 0) `
+							-and (-not ([string]::IsNullOrWhiteSpace($accountRaw)))) {
+						$accountObj = "$accountRaw" |
+						ConvertFrom-Json -ErrorAction Stop
 						$accountId = "$($accountObj.user)"
 						$tenantId = "$($accountObj.tenant)"
 					}
 				}
 				else {
-					$bapTokenResult = Get-AzAccessToken -ResourceUrl 'https://service.powerapps.com/' -ErrorAction Stop
+					$bapTokenResult = Get-AzAccessToken -ResourceUrl 'https://service.powerapps.com/' `
+						-ErrorAction Stop
+
 					$bapToken = $bapTokenResult.Token
 					$jobContext = Get-AzContext -ErrorAction SilentlyContinue
-					if ($null -ne $jobContext) {
+					if (-not ($null -eq $jobContext)) {
 						$accountId = "$($jobContext.Account.Id)"
 						$tenantId = "$($jobContext.Tenant.Id)"
 					}
@@ -116,32 +139,44 @@ function Start-FinOpsVersionPreload {
 
 				if ([string]::IsNullOrWhiteSpace($bapToken)) { return }
 
+				$environmentsUrl = 'https://api.bap.microsoft.com/providers/Microsoft.BusinessAppPlatform/scopes/admin/environments?api-version={0}' `
+					-f $ApiVersion
+
+				$hashBapHeaders = @{ Authorization = "Bearer $bapToken" }
+
 				$envs = Invoke-RestMethod -Method Get `
-					-Uri 'https://api.bap.microsoft.com/providers/Microsoft.BusinessAppPlatform/scopes/admin/environments?api-version=2023-06-01' `
-					-Headers @{ Authorization = "Bearer $bapToken" } `
-					-TimeoutSeconds 60 | `
-					Select-Object -ExpandProperty value
+					-Uri $environmentsUrl `
+					-Headers $hashBapHeaders `
+					-TimeoutSeconds 60 |
+				Select-Object -ExpandProperty value
 
-				$finopsEnvs = @($envs | Where-Object { $null -ne $_.properties.linkedAppMetadata.type } | Sort-Object { $_.properties.displayName })
+				$colFinopsEnvs = @(
+					$envs |
+					Where-Object { -not ($null -eq $_.properties.linkedAppMetadata.type) } |
+					Sort-Object { $_.properties.displayName }
+				)
 
-				if ($finopsEnvs.Count -eq 0) { return }
+				if ($colFinopsEnvs.Count -eq 0) { return }
 
-				$authEnvUri = ("$($finopsEnvs[0].properties.linkedEnvironmentMetadata.instanceUrl)" -replace 'com/', 'com').TrimEnd('/') + '/'
+				$authEnvUri = ("$($colFinopsEnvs[0].properties.linkedEnvironmentMetadata.instanceUrl)" -replace 'com/', 'com').TrimEnd('/') + '/'
 
 				$dataverseToken = $null
 
 				if ($AuthProvider -eq 'AzCli') {
 					$dvRaw = & az account get-access-token --resource $authEnvUri --query accessToken -o tsv 2>$null
-					if ($LASTEXITCODE -eq 0 -and -not [string]::IsNullOrWhiteSpace("$dvRaw")) { $dataverseToken = "$dvRaw".Trim() }
+					if (($LASTEXITCODE -eq 0) `
+							-and (-not ([string]::IsNullOrWhiteSpace($dvRaw)))) { $dataverseToken = "$dvRaw".Trim() }
 				}
 				else {
-					$dvResult = Get-AzAccessToken -ResourceUrl $authEnvUri -ErrorAction Stop
+					$dvResult = Get-AzAccessToken -ResourceUrl $authEnvUri `
+						-ErrorAction Stop
+
 					$dataverseToken = $dvResult.Token
 				}
 
 				if ([string]::IsNullOrWhiteSpace($dataverseToken)) { return }
 
-				$devHeaders = @{
+				$hashDevHeaders = @{
 					Correlationid           = [guid]::NewGuid().ToString()
 					Dataverseenvironmenturi = $authEnvUri.TrimEnd('/')
 					Authorization           = "Bearer $dataverseToken"
@@ -150,44 +185,60 @@ function Start-FinOpsVersionPreload {
 					Accept                  = 'application/json'
 				}
 
-				$versions = Invoke-RestMethod -Method Get `
+				$colVersions = Invoke-RestMethod -Method Get `
 					-Uri 'https://developertools.powerplatform.microsoft.com/api/clientmetadata/finopsversions' `
-					-Headers $devHeaders `
+					-Headers $hashDevHeaders `
 					-TimeoutSeconds 60
 
-				if ($null -eq $versions -or @($versions).Count -eq 0) { return }
+				if (($null -eq $colVersions) `
+						-or (@($colVersions).Count -eq 0)) { return }
 
-				$builds = @{}
+				$hashBuilds = @{}
 
-				foreach ($entry in $versions) {
+				foreach ($itemEntry in $colVersions) {
 					try {
-						$trackDashed = "$($entry.appBuild)".Replace('.', '-')
+						$trackDashed = "$($itemEntry.appBuild)".Replace('.', '-')
+						$buildsUrl = 'https://developertools.powerplatform.microsoft.com/api/clientmetadata/finopsbuilds?version={0}' `
+							-f $trackDashed
+
 						$trackBuilds = Invoke-RestMethod -Method Get `
-							-Uri "https://developertools.powerplatform.microsoft.com/api/clientmetadata/finopsbuilds?version=$trackDashed" `
-							-Headers $devHeaders `
+							-Uri $buildsUrl `
+							-Headers $hashDevHeaders `
 							-TimeoutSeconds 60
 
-						if ($null -ne $trackBuilds -and @($trackBuilds).Count -gt 0) { $builds["$($entry.appBuild)"] = @($trackBuilds) }
+						if ((-not ($null -eq $trackBuilds)) `
+								-and (@($trackBuilds).Count -gt 0)) { $hashBuilds["$($itemEntry.appBuild)"] = @($trackBuilds) }
 					}
-					catch { $null = $_.Exception.Message }
+					catch { $_.Exception.Message > $null }
 				}
 
-				$payload = [ordered]@{
+				$hashPayload = [ordered]@{
 					refreshedUtc = [datetime]::UtcNow.ToString('o')
 					tenantId     = "$tenantId"
 					accountId    = "$accountId"
-					versions     = $versions
-					builds       = $builds
+					versions     = $colVersions
+					builds       = $hashBuilds
 					platforms    = @{}
 				}
 
-				$null = New-Item -ItemType Directory -Path (Split-Path -Parent $CachePath) -Force -ErrorAction Stop
-				$payload | ConvertTo-Json -Depth 6 -ErrorAction Stop | Set-Content -LiteralPath $CachePath -Encoding utf8 -ErrorAction Stop
-			}
-			catch { $null = $_.Exception.Message }
-		} -ArgumentList @((Get-FinOpsVersionCachePath), $authProvider)
-	}
-	catch { Write-PSFMessage -Level Verbose -Message "FinOps version preload was skipped: $($_.Exception.Message)" }
-}
+				New-Item -ItemType Directory `
+					-Path (Split-Path -Parent $CachePath) `
+					-Force `
+					-ErrorAction Stop > $null
 
-Start-FinOpsVersionPreload
+				$hashPayload |
+				ConvertTo-Json -Depth 6 `
+					-ErrorAction Stop |
+				Set-Content -LiteralPath $CachePath `
+					-Encoding utf8 `
+					-ErrorAction Stop
+			}
+			catch { $_.Exception.Message > $null }
+		} `
+			-ArgumentList @((Get-FinOpsVersionCachePath), $authProvider, $script:BapApiVersions.EnvironmentScopes) > $null
+	}
+	catch {
+		Write-PSFMessage -Level Verbose `
+			-Message "FinOps version preload was skipped: $($_.Exception.Message)"
+	}
+}

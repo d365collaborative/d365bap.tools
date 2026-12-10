@@ -1,0 +1,5 @@
+﻿Start-ProvisioningCacheRefresh
+Start-ProvisioningCatalogPreload
+Start-BapTokenPreload
+Start-FinOpsVersionPreload
+Start-BapRbacRolePreload
