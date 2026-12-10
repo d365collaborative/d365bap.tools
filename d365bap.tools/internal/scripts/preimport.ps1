@@ -10,4 +10,6 @@ param()
 
 $moduleRoot = Split-Path (Split-Path $PSScriptRoot)
 
+"$moduleRoot\internal\scripts\parallel-guard.ps1"
+
 "$moduleRoot\internal\scripts\strings.ps1"
