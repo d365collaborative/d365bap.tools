@@ -48,6 +48,9 @@
 
     .NOTES
         Author: Mötz Jensen (@Splaxi)
+
+    .LINK
+        about_d365bap.tools.Fscm
 #>
 function Invoke-FscmRestService {
 	[CmdletBinding()]
@@ -108,7 +111,7 @@ function Invoke-FscmRestService {
 
 		$resService = Invoke-RestMethod @hashParms
 
-		if (-not "$resStatusCode" -like "2*") {
+		if (-not ("$resStatusCode" -like "2*")) {
 			$messageString = "Invoking the FSCM REST service endpoint <c='em'>$Endpoint</c> failed with status code <c='em'>$resStatusCode</c>."
 			Write-PSFMessage -Level Warning `
 				-Message $messageString

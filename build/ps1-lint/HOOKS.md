@@ -38,7 +38,8 @@ What runs on PowerShell files:
   `PSUseDeclaredOutputType`, `PSAvoidObjectArrayCast`,
   `PSUseOrderedPSCustomObject`,
   `PSAvoidOutNull`,
-  `PSAvoidLoopAppend`, `PSAvoidNotEqualNull`, `PSUsePipelineContinuationBreak`,
+  `PSAvoidLoopAppend`, `PSAvoidNotEqualNull`, `PSAvoidNotBeforeComparison`,
+  `PSUsePipelineContinuationBreak`,
   `PSUseOneParameterPerLine`, `PSUseDirectValueInStringCheck`,
   `PSUseVariableForHeaders`, `PSAvoidSplattingForModuleCommands`,
   `PSUseEmptyLineAfterContinuation`, `PSUseExplicitParameterPresenceCheck`,
@@ -1072,6 +1073,37 @@ Run its regression checks under PowerShell 7.6 or later:
 
 ```powershell
 pwsh -NoProfile -NonInteractive -File build/Test-Ps1NullComparisonRule.ps1
+```
+
+## Negated comparisons
+
+`-Not` and `!` bind tighter than every comparison operator: `-not $a -like 'x'`
+parses as `(-not $a) -like 'x'`, so it compares the negated Boolean with `'x'`
+instead of testing `$a`. `PSAvoidNotBeforeComparison` reports `-Not` or `!`
+directly before a comparison in module and build code. Write `-Not`, then the
+whole comparison in parentheses:
+
+```powershell
+# Fails: negates only the left operand
+if (-not "$statusCode" -like "2*") { }
+if (-not $null -eq $x) { }
+if (!$name -cmatch '^x') { }
+
+# Passes
+if (-not ("$statusCode" -like "2*")) { }
+if (-Not ($null -eq $x)) { }
+if (!($name -cmatch '^x')) { }
+if ((-not $a) -and (-not $b)) { }
+```
+
+A parenthesized `(-not $flag) -eq $expected` is left alone as intentional,
+and `-not $a -or $b` is not a comparison, so it stays clean. Test files and
+tepp fixtures are exempt.
+
+Run its regression checks under PowerShell 7.6 or later:
+
+```powershell
+pwsh -NoProfile -NonInteractive -File build/Test-Ps1NotPrecedenceRule.ps1
 ```
 
 ## Direct value in string checks

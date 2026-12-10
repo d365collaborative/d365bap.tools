@@ -1,9 +1,5 @@
 # PSHelpTopic baseline. One public function file per line.
 # This list may only shrink: link the function to a topic, then remove its line.
-Add-FscmEntraApplication.ps1
-Add-FscmSecurityRoleMember.ps1
-Add-FscmUser.ps1
-Add-FscmUserFromSecurityGroup.ps1
 Add-PpacAdminManagementApplication.ps1
 Add-PpacApplicationUser.ps1
 Add-PpacEnvironmentAcpPolicyAssignment.ps1
@@ -20,7 +16,6 @@ Add-PpePublisher.ps1
 Add-PpeSolution.ps1
 Add-UdeWindowsDefenderRules.ps1
 Clear-UdeCredentialCache.ps1
-Clear-UdeDbJitCache.ps1
 Clear-UdeOrphanedConfig.ps1
 Compare-BapEnvironmentD365App.ps1
 Compare-BapEnvironmentUser.ps1
@@ -127,9 +122,6 @@ Install-UdeModel.ps1
 Invoke-BapEnvironmentInstallD365App.ps1
 Invoke-BapInstallAzCli.ps1
 Invoke-BapInstallAzCopy.ps1
-Invoke-FscmDmfEntityMetadataRefresh.ps1
-Invoke-FscmOdataAction.ps1
-Invoke-FscmRestService.ps1
 Invoke-PpacD365AppInstall.ps1
 Invoke-PpacD365PlatformUpdate.ps1
 Invoke-PpacD365VersionUpdate.ps1
@@ -162,7 +154,6 @@ Set-BapEnvironmentLinkEnterprisePolicy.ps1
 Set-BapEnvironmentVirtualEntity.ps1
 Set-BapTenantDetail.ps1
 Set-BapToolsAuthProvider.ps1
-Set-FscmUserAccess.ps1
 Set-PpacAdminMode.ps1
 Set-PpacEnvironmentDlpPolicy.ps1
 Set-PpacSecurityGroup.ps1
@@ -176,6 +167,5 @@ Set-UdeDbJitCache.ps1
 Set-UdeEnvironmentInSession.ps1
 Start-UdeDatabaseRefresh.ps1
 Start-UdeDbSsms.ps1
-Switch-BapTenant.ps1
 Update-BapEnvironmentVirtualEntityMetadata.ps1
 Wait-PpacD365Operation.ps1
