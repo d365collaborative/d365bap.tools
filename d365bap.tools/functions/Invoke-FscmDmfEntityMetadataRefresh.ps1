@@ -23,8 +23,10 @@
 #>
 function Invoke-FscmDmfEntityMetadataRefresh {
 	[CmdletBinding()]
+	[OutputType([void])]
 	param (
 		[Parameter (Mandatory = $true)]
+		[ValidateNotNullOrEmpty()]
 		[string] $EnvironmentId
 	)
 
