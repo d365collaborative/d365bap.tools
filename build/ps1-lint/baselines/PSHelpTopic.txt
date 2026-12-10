@@ -128,7 +128,6 @@ Invoke-BapEnvironmentInstallD365App.ps1
 Invoke-BapInstallAzCli.ps1
 Invoke-BapInstallAzCopy.ps1
 Invoke-FscmDmfEntityMetadataRefresh.ps1
-Invoke-FscmOdataAction.ps1
 Invoke-PpacD365AppInstall.ps1
 Invoke-PpacD365PlatformUpdate.ps1
 Invoke-PpacD365VersionUpdate.ps1
