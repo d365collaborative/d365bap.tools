@@ -64,6 +64,7 @@ function Get-Ps1DiagnosticRule {
 	@(
 		[pscustomobject]@{ Id = 'Get-Ps1CommentDiagnostic'; Script = 'Get-Ps1CommentDiagnostic.ps1'; NeedsWorker = $false }
 		[pscustomobject]@{ Id = 'Get-Ps1HelpDiagnostic'; Script = 'Get-Ps1HelpDiagnostic.ps1'; NeedsWorker = $false }
+		[pscustomobject]@{ Id = 'Get-Ps1HelpTopicDiagnostic'; Script = 'Get-Ps1HelpTopicDiagnostic.ps1'; NeedsWorker = $false }
 		[pscustomobject]@{ Id = 'Get-Ps1ParameterContractDiagnostic'; Script = 'Get-Ps1ParameterContractDiagnostic.ps1'; NeedsWorker = $false }
 		[pscustomobject]@{ Id = 'Get-Ps1ParameterLayoutDiagnostic'; Script = 'Get-Ps1ParameterLayoutDiagnostic.ps1'; NeedsWorker = $false }
 		[pscustomobject]@{ Id = 'Get-Ps1StandardPublicOutputDiagnostic'; Script = 'Get-Ps1StandardPublicOutputDiagnostic.ps1'; NeedsWorker = $false }

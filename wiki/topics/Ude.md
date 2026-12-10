@@ -1,5 +1,6 @@
 <!--
 topic: d365bap.tools.Ude
+parent: d365bap.tools
 keywords: ude, unified developer experience, developer, workstation, packageslocaldirectory, dbjit, just in time, ssms, visual studio, nuget, xref
 -->
 

@@ -16,6 +16,11 @@
 
         Default: ..\d365bap.tools\en-us.
 
+    .PARAMETER FunctionsFolder
+        Module functions. Their .LINK entries feed topic commands.
+
+        Default: ..\d365bap.tools\functions.
+
     .PARAMETER WikiBaseUrl
         Base URL used for the online link of each topic.
 
@@ -31,6 +36,8 @@ param(
 	[string] $SourceFolder = (Join-Path -Path $PSScriptRoot -ChildPath '..\wiki\topics'),
 
 	[string] $OutputFolder = (Join-Path -Path $PSScriptRoot -ChildPath '..\d365bap.tools\en-us'),
+
+	[string] $FunctionsFolder = (Join-Path -Path $PSScriptRoot -ChildPath '..\d365bap.tools\functions'),
 
 	[string] $WikiBaseUrl = 'https://github.com/d365collaborative/d365bap.tools/wiki',
 
@@ -148,6 +155,7 @@ function Get-TopicHeaderEnd {
 
 $topicBySource = @{}
 $keywordsBySource = @{}
+$parentByTopic = @{}
 $seenTopics = @{}
 
 foreach ($sourceFile in $sourceFiles) {
@@ -157,11 +165,15 @@ foreach ($sourceFile in $sourceFiles) {
 	$headerEnd = Get-TopicHeaderEnd -RawLines $rawLines -SourceName $sourceFile.Name
 
 	$topicName = ''
+	$parentName = ''
 	$keywords = ''
 
 	for ($index = 1; $index -lt $headerEnd; $index++) {
 		if ($rawLines[$index] -match '^\s*topic:\s*(\S.*)$') {
 			$topicName = $Matches[1].Trim()
+		}
+		elseif ($rawLines[$index] -match '^\s*parent:\s*(\S.*)$') {
+			$parentName = $Matches[1].Trim()
 		}
 		elseif ($rawLines[$index] -match '^\s*keywords:\s*(.*)$') {
 			$keywords = $Matches[1].Trim()
@@ -183,7 +195,64 @@ foreach ($sourceFile in $sourceFiles) {
 	$seenTopics[$topicName] = $sourceFile.Name
 	$topicBySource[$sourceFile.BaseName] = $topicName
 	$keywordsBySource[$sourceFile.BaseName] = $keywords
+	if (-not [string]::IsNullOrWhiteSpace($parentName)) {
+		$parentByTopic[$topicName] = $parentName
+	}
 }
+
+# The parent entries must form one tree with exactly one root.
+$rootTopics = @($topicBySource.Values | Where-Object { -not $parentByTopic.ContainsKey($_) } | Sort-Object)
+if ($rootTopics.Count -ne 1) {
+	throw "Exactly one topic must have no parent, found $($rootTopics.Count): $($rootTopics -join ', ')."
+}
+$rootTopic = $rootTopics[0]
+
+foreach ($itemTopic in @($topicBySource.Values | Sort-Object)) {
+	$visited = [System.Collections.Generic.HashSet[string]]::new()
+	$current = $itemTopic
+	while ($parentByTopic.ContainsKey($current)) {
+		if (-not $visited.Add($current)) {
+			throw "Topic '$itemTopic' has a parent cycle."
+		}
+		$parent = $parentByTopic[$current]
+		if (-not $seenTopics.ContainsKey($parent)) {
+			throw "Topic '$itemTopic' has unknown parent '$parent'."
+		}
+		$current = $parent
+	}
+	if ($current -ne $rootTopic) {
+		throw "Topic '$itemTopic' does not reach the root topic '$rootTopic'."
+	}
+}
+
+$childrenByTopic = @{}
+foreach ($itemTopic in @($parentByTopic.Keys | Sort-Object)) {
+	$parent = $parentByTopic[$itemTopic]
+	if (-not $childrenByTopic.ContainsKey($parent)) {
+		$childrenByTopic[$parent] = [System.Collections.Generic.List[string]]::new()
+	}
+	$childrenByTopic[$parent].Add($itemTopic)
+}
+foreach ($itemList in $childrenByTopic.Values) { $itemList.Sort([StringComparer]::OrdinalIgnoreCase) }
+
+# The .LINK about_* entries in the module functions are the command index.
+$commandsByTopic = @{}
+if (Test-Path -LiteralPath $FunctionsFolder -PathType Container) {
+	foreach ($itemFunctionFile in Get-ChildItem -LiteralPath $FunctionsFolder -Filter '*.ps1' -File | Sort-Object Name) {
+		$functionText = [IO.File]::ReadAllText($itemFunctionFile.FullName)
+		foreach ($linkMatch in [regex]::Matches($functionText, '(?m)^\s*\.LINK\s*$\r?\n\s*(about_[A-Za-z0-9._]+)\s*$')) {
+			$linkedTopic = $linkMatch.Groups[1].Value.Substring('about_'.Length)
+			if (-not $seenTopics.ContainsKey($linkedTopic)) {
+				throw "$($itemFunctionFile.Name): .LINK about_$linkedTopic does not match a topic source."
+			}
+			if (-not $commandsByTopic.ContainsKey($linkedTopic)) {
+				$commandsByTopic[$linkedTopic] = [System.Collections.Generic.List[string]]::new()
+			}
+			$commandsByTopic[$linkedTopic].Add($itemFunctionFile.BaseName)
+		}
+	}
+}
+foreach ($itemList in $commandsByTopic.Values) { $itemList.Sort([StringComparer]::OrdinalIgnoreCase) }
 
 # Pass two: parse and convert each page body.
 
@@ -409,22 +478,30 @@ foreach ($sourceFile in $sourceFiles) {
 		$previousRenderedKind = $kind
 	}
 
-	$seeAlso = [System.Collections.Generic.List[string]]::new()
-
-	if ($topicName -eq 'd365bap.tools') {
-		foreach ($otherTopic in ($topicBySource.Values | Sort-Object)) {
-			if ($otherTopic -ne 'd365bap.tools') {
-				$null = $seeAlso.Add("about_$otherTopic")
-			}
+	if ($commandsByTopic.ContainsKey($topicName)) {
+		$bodyOut.Add('')
+		$bodyOut.Add("`tCommands")
+		$bodyOut.Add("`t" + ('-' * 8))
+		foreach ($itemCommand in $commandsByTopic[$topicName]) {
+			$bodyOut.Add("`t- $itemCommand")
 		}
 	}
-	else {
-		$null = $seeAlso.Add('about_d365bap.tools')
 
-		foreach ($linkedTopic in ($seeAlsoTopics | Sort-Object -Unique)) {
-			if ($linkedTopic -ne $topicName) {
-				$null = $seeAlso.Add("about_$linkedTopic")
-			}
+	$seeAlso = [System.Collections.Generic.List[string]]::new()
+
+	if ($parentByTopic.ContainsKey($topicName)) {
+		$null = $seeAlso.Add("about_$($parentByTopic[$topicName])")
+	}
+
+	if ($childrenByTopic.ContainsKey($topicName)) {
+		foreach ($itemChildTopic in $childrenByTopic[$topicName]) {
+			$null = $seeAlso.Add("about_$itemChildTopic")
+		}
+	}
+
+	foreach ($linkedTopic in ($seeAlsoTopics | Sort-Object -Unique)) {
+		if ($linkedTopic -ne $topicName -and -not $seeAlso.Contains("about_$linkedTopic")) {
+			$null = $seeAlso.Add("about_$linkedTopic")
 		}
 	}
 

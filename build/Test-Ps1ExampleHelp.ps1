@@ -190,7 +190,7 @@ try {
 	Assert-Example 'Blank prose lines fail' ($fixture.Replace('    It will use -Name demo.', "    It will use -Name demo.`n")) @('exactly one blank separator')
 	Assert-Example 'Code separator is required' ($fixture.Replace("New-Fixture -Name demo`n`n", "New-Fixture -Name demo`n")) @('exactly one blank separator')
 	Assert-Example 'Invalid code fails clearly' ($fixture.Replace('New-Fixture -Name demo', 'New-Fixture -Name (')) @('valid PowerShell')
-	Assert-Example 'Multiline command and pipeline' ($fixture.Replace('New-Fixture -Name demo', "New-Fixture ```n        -Name demo | Select-Object -Property Name").Replace('    It will use -Name demo.', "    It will use -Name demo.`n    It returns the -Property Name."))
+	Assert-Example 'Continuation lines are rejected' ($fixture.Replace('New-Fixture -Name demo', "New-Fixture ```n        -Name demo | Select-Object -Property Name").Replace('    It will use -Name demo.', "    It will use -Name demo.`n    It returns the -Property Name.")) @('trailing backtick continuations')
 	Assert-Example 'Like operator is not a parameter' ($fixture.Replace('New-Fixture -Name demo', 'New-Fixture -Name demo | Where-Object { $_.Name -like "*demo*" }'))
 	$lineHelp = [regex]::Replace($fixture, '(?s)<#(.*?)#>', {
 			param($match)

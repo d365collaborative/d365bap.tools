@@ -1,5 +1,6 @@
 <!--
 topic: d365bap.tools.Auth
+parent: d365bap.tools
 keywords: authentication, auth, token, provider, azaccount, azcli, access token, login
 -->
 

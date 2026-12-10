@@ -1,5 +1,6 @@
 <!--
 topic: d365bap.tools.Ppe
+parent: d365bap.tools
 keywords: ppe, power platform environment, maker, solutions, publishers, custom api, odata, publish customizations
 -->
 
@@ -21,6 +22,10 @@ Where the Ppac namespace administers environments, Ppe works inside one.
 Add-PpeSolution -EnvironmentId "es-ude-motz-01" -Path "C:\temp\solution.zip"
 Invoke-PpePublishAllCustomizations -EnvironmentId "es-ude-motz-01"
 ```
+
+## Link data
+
+- Fabric and data lake links, their tables, lake shortcuts and schedules - see [LinkData](LinkData).
 
 ## Publishers
 

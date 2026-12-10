@@ -1,5 +1,6 @@
 <!--
 topic: d365bap.tools.Security
+parent: d365bap.tools
 keywords: security, roles, security roles, rbac, teams, security groups, users, entra, privileges, access level
 -->
 

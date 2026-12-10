@@ -113,6 +113,11 @@ function Get-Ps1ExampleMessage {
 	}
 
 	$code = ($Section.Lines[0..($separator - 1)] -join "`n") -replace '(?m)^\s*(?:PS [^>\r\n]*>|>>)\s?', ''
+	$colContinuationLines = @($code -split "`n" | Where-Object { $_.TrimEnd() -match '`$' })
+	if ($colContinuationLines.Count -gt 0) {
+		'EXAMPLE code must not use trailing backtick continuations; keep each command on one line.'
+		return
+	}
 	$parseErrors = $null
 	$ast = [Management.Automation.Language.Parser]::ParseInput($code, [ref]$null, [ref]$parseErrors)
 	if ($parseErrors.Count -gt 0) {

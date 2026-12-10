@@ -1,5 +1,6 @@
 <!--
 topic: d365bap.tools.Bap
+parent: d365bap.tools
 keywords: bap, business application platform, environments, d365 apps, virtual entities, enterprise policy, azcopy, azcli
 -->
 

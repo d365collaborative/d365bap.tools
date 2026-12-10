@@ -16,6 +16,10 @@ on:
       - 'build/ps1-lint/**'
       - 'build/Test-*.ps1'
 
+      # About topic sources and generator -> about topic suite
+      - 'wiki/topics/**'
+      - 'build/generate-about-topics.ps1'
+
       # Publication / build packaging
       - 'build/Publish-ModuleWithRetry.ps1'
       - 'build/vsts-build.ps1'
