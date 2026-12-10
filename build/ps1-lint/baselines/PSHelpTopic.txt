@@ -20,7 +20,6 @@ Add-PpePublisher.ps1
 Add-PpeSolution.ps1
 Add-UdeWindowsDefenderRules.ps1
 Clear-UdeCredentialCache.ps1
-Clear-UdeDbJitCache.ps1
 Clear-UdeOrphanedConfig.ps1
 Compare-BapEnvironmentD365App.ps1
 Compare-BapEnvironmentUser.ps1
