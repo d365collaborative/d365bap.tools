@@ -2,7 +2,6 @@
 # This list may only shrink: link the function to a topic, then remove its line.
 Add-FscmEntraApplication.ps1
 Add-FscmSecurityRoleMember.ps1
-Add-FscmUser.ps1
 Add-FscmUserFromSecurityGroup.ps1
 Add-PpacAdminManagementApplication.ps1
 Add-PpacApplicationUser.ps1
