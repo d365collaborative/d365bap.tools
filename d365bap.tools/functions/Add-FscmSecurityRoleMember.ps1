@@ -40,15 +40,18 @@
 function Add-FscmSecurityRoleMember {
 	[Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSUseShouldProcessForStateChangingFunctions", "")]
 	[CmdletBinding()]
+	[OutputType([void])]
 	param (
 		[Parameter (Mandatory = $true)]
+		[ValidateNotNullOrEmpty()]
 		[string] $EnvironmentId,
 
 		[Parameter (Mandatory = $true)]
+		[ValidateNotNullOrEmpty()]
 		[string] $User,
 
 		[Parameter (Mandatory = $true)]
-		[Alias('RoleName')]
+		[ValidateNotNullOrEmpty()]
 		[string[]] $Role
 	)
 
