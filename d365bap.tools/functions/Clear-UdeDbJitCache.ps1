@@ -28,6 +28,7 @@
 #>
 function Clear-UdeDbJitCache {
 	[CmdletBinding()]
+	[OutputType([void])]
 	param (
 		[switch] $Force
 	)
