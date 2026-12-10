@@ -83,6 +83,7 @@ function Get-Ps1DiagnosticRule {
 		[pscustomobject]@{ Id = 'Get-Ps1LoopAppendDiagnostic'; Script = 'Get-Ps1LoopAppendDiagnostic.ps1'; NeedsWorker = $false }
 		[pscustomobject]@{ Id = 'Get-Ps1OneParameterPerLineDiagnostic'; Script = 'Get-Ps1OneParameterPerLineDiagnostic.ps1'; NeedsWorker = $false }
 		[pscustomobject]@{ Id = 'Get-Ps1NotEqualNullDiagnostic'; Script = 'Get-Ps1NotEqualNullDiagnostic.ps1'; NeedsWorker = $false }
+		[pscustomobject]@{ Id = 'Get-Ps1NotPrecedenceDiagnostic'; Script = 'Get-Ps1NotPrecedenceDiagnostic.ps1'; NeedsWorker = $false }
 		[pscustomobject]@{ Id = 'Get-Ps1ExplicitParameterPresenceDiagnostic'; Script = 'Get-Ps1ExplicitParameterPresenceDiagnostic.ps1'; NeedsWorker = $false }
 		[pscustomobject]@{ Id = 'Get-Ps1ReturnAfterStopDiagnostic'; Script = 'Get-Ps1ReturnAfterStopDiagnostic.ps1'; NeedsWorker = $false }
 		[pscustomobject]@{ Id = 'Get-Ps1PipelineContinuationDiagnostic'; Script = 'Get-Ps1PipelineContinuationDiagnostic.ps1'; NeedsWorker = $false }
