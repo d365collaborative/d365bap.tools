@@ -72,15 +72,18 @@
 #>
 function Invoke-FscmOdataAction {
 	[CmdletBinding()]
-	[OutputType('System.Object')]
+	[OutputType([PSCustomObject])]
 	param (
 		[Parameter(Mandatory = $true)]
+		[ValidateNotNullOrEmpty()]
 		[string] $EnvironmentId,
 
 		[Parameter(Mandatory = $true)]
+		[ValidateNotNullOrEmpty()]
 		[string] $Entity,
 
 		[Parameter(Mandatory = $true)]
+		[ValidateNotNullOrEmpty()]
 		[string] $Name,
 
 		[string] $EntityKey,
