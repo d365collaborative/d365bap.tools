@@ -1,16 +1,4 @@
-﻿<#
-    Internal runtime for background access token preloading.
-
-    Warms the Azure token cache on module import so the first cmdlet call
-    does not pay for sequential token minting. A throttled background job
-    mints the static resource set once every 45 minutes; the refreshed
-    timestamp is tracked in a user-scoped cache file.
-
-    All failures are Verbose only and never throw, mirroring the
-    provisioning discovery refresh in internal/sdk/provisioning.ps1.
-#>
-
-$script:BapTokenPreloadResources = @(
+﻿$script:BapTokenPreloadResources = @(
 	'https://service.powerapps.com/'
 	'https://api.powerplatform.com'
 	'https://graph.microsoft.com/'
@@ -21,11 +9,34 @@ function Get-BapTokenPreloadCachePath {
 	[CmdletBinding()]
 	param ()
 
-	$base = if ($env:APPDATA) { $env:APPDATA } else { Join-Path $HOME '.config' }
+	$base = if ($env:APPDATA) {
+		$env:APPDATA
+	}
+	else {
+		Join-Path $HOME '.config'
+	}
 	Join-Path (Join-Path $base 'd365bap.tools') 'token-preload.json'
 }
 
 function Start-BapTokenPreload {
+	<#
+        .SYNOPSIS
+            Warms the Azure token cache in the background.
+
+        .DESCRIPTION
+            Starts a throttled background job that mints the static resource set, so the first cmdlet call skips sequential minting. The job shares no module state, so the auth provider is passed in. Failures stay Verbose.
+
+        .PARAMETER MaxAgeMinutes
+            Maximum age in minutes of the last preload before minting again.
+
+            Default: 45
+
+        .EXAMPLE
+            PS C:\> Start-BapTokenPreload
+
+            Mints the static resource set when the last preload is older than 45 minutes.
+            It uses -MaxAgeMinutes 45 to keep the last preload for 45 minutes.
+    #>
 	[Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSUseShouldProcessForStateChangingFunctions", "")]
 	[Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSUseUsingScopeModifierInNewRunspaces", "", Justification = "Start-Job binds values through ArgumentList, the using scope modifier is not supported there.")]
 	[CmdletBinding()]
@@ -38,10 +49,10 @@ function Start-BapTokenPreload {
 		if (-not $azContext) {
 			$azCommand = Get-Command az -ErrorAction SilentlyContinue
 			$azLoggedIn = $false
-			if ($null -ne $azCommand) {
+			if (-not ($null -eq $azCommand)) {
 				$previousExitCode = $global:LASTEXITCODE
 				try {
-					$null = & az account show -o json 2>$null
+					& az account show -o json 2>$null > $null
 					if ($LASTEXITCODE -eq 0) { $azLoggedIn = $true }
 				}
 				finally {
@@ -49,7 +60,9 @@ function Start-BapTokenPreload {
 				}
 			}
 			if (-not $azLoggedIn) {
-				Write-PSFMessage -Level Verbose -Message 'Token preload skipped: no Az login detected.'
+				Write-PSFMessage -Level Verbose `
+					-Message 'Token preload skipped: no Az login detected.'
+
 				return
 			}
 		}
@@ -57,27 +70,39 @@ function Start-BapTokenPreload {
 		$userPath = Get-BapTokenPreloadCachePath
 		if (Test-Path -LiteralPath $userPath) {
 			try {
-				$state = Get-Content -LiteralPath $userPath -Raw -Encoding utf8 |
-				ConvertFrom-Json -AsHashtable -ErrorAction Stop
+				$state = Get-Content -LiteralPath $userPath `
+					-Raw `
+					-Encoding utf8 |
+				ConvertFrom-Json -AsHashtable `
+					-ErrorAction Stop
+
 				if ($state.ContainsKey('refreshedUtc')) {
 					$refreshed = [datetime]$state['refreshedUtc']
 					if (([datetime]::UtcNow - $refreshed.ToUniversalTime()).TotalMinutes -lt $MaxAgeMinutes) { return }
 				}
 			}
 			catch {
-				Write-PSFMessage -Level Verbose -Message "Ignoring unreadable token preload state at $userPath : $($_.Exception.Message)"
+				Write-PSFMessage -Level Verbose `
+					-Message "Ignoring unreadable token preload state at $userPath : $($_.Exception.Message)"
 			}
 		}
 
-		if (Get-Job -Name 'd365bap.tools.token.preload' -State Running -ErrorAction SilentlyContinue) { return }
-		Get-Job -Name 'd365bap.tools.token.preload' -ErrorAction SilentlyContinue | Remove-Job -Force -ErrorAction SilentlyContinue
+		$runningPreload = Get-Job -Name 'd365bap.tools.token.preload' `
+			-ErrorAction SilentlyContinue |
+		Where-Object State -eq 'Running'
 
-		# Provider choice cannot be read inside the job: PSFConfig and
-		# $script: module state are not shared with the job process, so
-		# pass it explicitly and let the job mint fresh tokens.
-		$authProvider = Get-PSFConfigValue -FullName 'd365bap.tools.auth.provider' -Fallback 'AzAccount'
+		if ($runningPreload) { return }
 
-		$null = Start-Job -Name 'd365bap.tools.token.preload' -ScriptBlock {
+		Get-Job -Name 'd365bap.tools.token.preload' `
+			-ErrorAction SilentlyContinue |
+		Remove-Job -Force `
+			-ErrorAction SilentlyContinue
+
+		$authProvider = Get-PSFConfigValue -FullName 'd365bap.tools.auth.provider' `
+			-Fallback 'AzAccount'
+
+		Start-Job -Name 'd365bap.tools.token.preload' `
+			-ScriptBlock {
 			param ([string] $CachePath, [string] $AuthProvider, [string] $ModuleRoot, [string[]] $Resources)
 
 			try {
@@ -92,25 +117,36 @@ function Start-BapTokenPreload {
 					else { return }
 				}
 
-				foreach ($resource in $Resources) {
+				foreach ($itemResource in $Resources) {
 					try {
-						$null = Get-BapAccessToken -ResourceUrl $resource
+						Get-BapAccessToken -ResourceUrl $itemResource > $null
 					}
-					catch { Write-PSFMessage -Level Verbose -Message "Token preload: skipping resource '$resource'." }
+					catch {
+						Write-PSFMessage -Level Verbose `
+							-Message "Token preload: skipping resource '$itemResource'."
+					}
 				}
 
-				# $script:BapTokenCache updated inside Get-BapAccessToken is
-				# best-effort here: job state is not shared with the parent
-				# session, but minting still warms the provider token cache.
-				$null = New-Item -ItemType Directory -Path (Split-Path -Parent $CachePath) -Force -ErrorAction Stop
+				New-Item -ItemType Directory `
+					-Path (Split-Path -Parent $CachePath) `
+					-Force `
+					-ErrorAction Stop > $null
+
 				@{ refreshedUtc = [datetime]::UtcNow.ToString('o') } |
 				ConvertTo-Json -ErrorAction Stop |
-				Set-Content -LiteralPath $CachePath -Encoding utf8 -ErrorAction Stop
+				Set-Content -LiteralPath $CachePath `
+					-Encoding utf8 `
+					-ErrorAction Stop
 			}
-			catch { Write-PSFMessage -Level Verbose -Message 'Token preload: background probe failed, keeping the previous state.' }
-		} -ArgumentList @((Get-BapTokenPreloadCachePath), $authProvider, $script:ModuleRoot, $script:BapTokenPreloadResources)
+			catch {
+				Write-PSFMessage -Level Verbose `
+					-Message 'Token preload: background probe failed, keeping the previous state.'
+			}
+		} `
+			-ArgumentList @((Get-BapTokenPreloadCachePath), $authProvider, $script:ModuleRoot, $script:BapTokenPreloadResources) > $null
 	}
-	catch { Write-PSFMessage -Level Verbose -Message "Token preload was skipped: $($_.Exception.Message)" }
+	catch {
+		Write-PSFMessage -Level Verbose `
+			-Message "Token preload was skipped: $($_.Exception.Message)"
+	}
 }
-
-Start-BapTokenPreload

@@ -96,6 +96,37 @@ Write-Host 'Compiled module and formats import.'
 	& pwsh -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $smokeScript -Manifest $compiledManifest -StubRoot $stubRoot
 	$importExit = $LASTEXITCODE
 	if ($importExit -ne 0) { throw 'Compiled module import failed.' }
+	$parallelScript = Join-Path $staging 'parallel.ps1'
+	@'
+param([string] $Manifest, [string] $StubRoot)
+$ErrorActionPreference = 'Stop'
+$parts = @($env:PSModulePath -split [IO.Path]::PathSeparator | Where-Object { $_ -and $_ -ne $StubRoot })
+$env:PSModulePath = (@($StubRoot) + $parts) -join [IO.Path]::PathSeparator
+$colBlocked = @(1 | ForEach-Object -Parallel {
+    try { Import-Module -Name $using:Manifest -ErrorAction Stop; 'imported' }
+    catch { "$_" }
+})
+if ($colBlocked[0] -notlike '*before the parent session imported it*') {
+    throw "A parallel worker imported the module before the parent did: $($colBlocked -join ' | ')"
+}
+Import-Module -Name $Manifest -Force -ErrorAction Stop
+$colWorker = @(1..2 | ForEach-Object -Parallel {
+    Import-Module -Name $using:Manifest -ErrorAction Stop
+    '{0}|{1}' -f (& (Get-Module d365bap.tools) { $script:BapParallelWorker }), @(Get-Job).Count
+})
+if (@($colWorker | Where-Object { $_ -ne 'True|0' }).Count -gt 0) {
+    throw "Parallel workers must import as workers and start no preload jobs: $($colWorker -join ', ')"
+}
+Write-Host 'Parallel workers need the parent import and start no preload jobs.'
+'@ | Set-Content -LiteralPath $parallelScript -Encoding utf8
+	$parallelArgs = @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', $parallelScript, '-Manifest', $compiledManifest, '-StubRoot', $stubRoot)
+	$parallelProcess = Start-Process -FilePath 'pwsh' -ArgumentList $parallelArgs -NoNewWindow -PassThru
+	if (-not $parallelProcess.WaitForExit(120000)) {
+		Stop-Process -Id $parallelProcess.Id -Force
+		throw 'Compiled module parallel import did not exit within 120 seconds.'
+	}
+	if ($parallelProcess.ExitCode -ne 0) { throw 'Compiled module parallel import check failed.' }
+
 }
 finally {
 	if (Test-Path -LiteralPath $staging) {

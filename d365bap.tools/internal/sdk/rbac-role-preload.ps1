@@ -85,5 +85,3 @@
 	}
 
 }
-
-Start-BapRbacRolePreload
