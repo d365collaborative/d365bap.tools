@@ -2,155 +2,156 @@
 <#
     .SYNOPSIS
         Add a registered Entra (AAD) application to a Finance and Operations environment.
-        
+
     .DESCRIPTION
-        Registers an Entra (Azure AD) application in the Finance and Operations environment by creating a record in the SysAADClients OData entity.
-        
-        Before creating the record, the cmdlet validates that:
-        - The MappedUser exists as a user in the Finance and Operations environment.
-        - The ClientId is not already registered in the environment.
-        
+        Registers an Entra (Azure AD) application in a Finance and Operations environment by creating a SysAADClients record. It validates the user and checks for duplicates, warns if registration fails, and returns the app.
+
     .PARAMETER EnvironmentId
-        The ID of the environment to register the Entra application in.
-        
-        Can be either the environment name, the environment GUID (PPAC) or the LCS environment ID.
-        
+        Environment to register in: name, PPAC GUID or LCS ID. Stops with an error if none matches.
+
     .PARAMETER ClientId
-        The AAD Client ID (application ID GUID) of the Entra application to register.
-        
-        Must not already be registered in the environment.
-        
+        The Entra application (client) ID to register. It must not already exist in the environment.
+
     .PARAMETER Name
-        The display name to assign to the registered Entra application.
-        
-        If empty, the Name will be the same as the ClientId.
-        
+        Display name of the registered application. Defaults to the client ID when omitted.
+
     .PARAMETER MappedUser
-        The Finance and Operations user to map the Entra application to.
-        
-        Can be either the user name, user ID or user principal name (UPN).
-        
-        Must exist as a user in the Finance and Operations environment.
-        
+        Finance and Operations user to map to: user name, user ID or UPN. Must exist.
+
     .EXAMPLE
         PS C:\> Add-FscmEntraApplication -EnvironmentId "ContosoEnv" -ClientId "00000000-0000-0000-0000-000000000001" -MappedUser "svc-integration"
-        
-        This command registers the Entra application with client ID "00000000-0000-0000-0000-000000000001", mapped to the user "svc-integration", in the environment "ContosoEnv".
-        
+
+        Registers a service account application in ContosoEnv.
+        It uses -EnvironmentId "ContosoEnv".
+        It uses -ClientId "00000000-0000-0000-0000-000000000001".
+        It uses -MappedUser "svc-integration".
+        It uses the default -Name, the client ID.
+
     .EXAMPLE
         PS C:\> Add-FscmEntraApplication -EnvironmentId "ContosoEnv" -ClientId "00000000-0000-0000-0000-000000000001" -MappedUser "svc-integration@contoso.com"
-        
-        This command registers the Entra application with client ID "00000000-0000-0000-0000-000000000001", mapped to the user with UPN "svc-integration@contoso.com", in the environment "ContosoEnv".
-        
+
+        Registers the application for a user with a UPN.
+        It uses -EnvironmentId "ContosoEnv".
+        It uses -ClientId "00000000-0000-0000-0000-000000000001".
+        It uses -MappedUser "svc-integration@contoso.com".
+        It uses the default -Name, the client ID.
+
     .EXAMPLE
         PS C:\> Add-FscmEntraApplication -EnvironmentId "ContosoEnv" -ClientId "00000000-0000-0000-0000-000000000001" -Name "Contoso Integration App" -MappedUser "svc-integration"
-        
-        This command registers the Entra application with client ID "00000000-0000-0000-0000-000000000001" and display name "Contoso Integration App", mapped to the user "svc-integration", in the environment "ContosoEnv".
-        
+
+        Registers the application with a display name.
+        It uses -EnvironmentId "ContosoEnv".
+        It uses -ClientId "00000000-0000-0000-0000-000000000001".
+        It uses -Name "Contoso Integration App".
+        It uses -MappedUser "svc-integration".
+
     .NOTES
         Author: Mötz Jensen (@Splaxi)
+
+    .LINK
+        about_d365bap.tools.Fscm
 #>
 function Add-FscmEntraApplication {
-    [Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSUseShouldProcessForStateChangingFunctions", "")]
-    [CmdletBinding()]
-    param (
-        [Parameter (Mandatory = $true)]
-        [string] $EnvironmentId,
+	[Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSUseShouldProcessForStateChangingFunctions", "")]
+	[CmdletBinding()]
+	param (
+		[Parameter (Mandatory = $true)]
+		[string] $EnvironmentId,
 
-        [Parameter (Mandatory = $true)]
-        [string] $ClientId,
+		[Parameter (Mandatory = $true)]
+		[string] $ClientId,
 
-        [string] $Name,
+		[string] $Name,
 
-        [Parameter (Mandatory = $true)]
-        [Alias('RoleName')]
-        [string] $MappedUser
-    )
+		[Parameter (Mandatory = $true)]
+		[Alias('RoleName')]
+		[string] $MappedUser
+	)
 
-    begin {
-        # Make sure all *BapEnvironment* cmdlets will validate that the environment exists prior running anything.
-        $envObj = Get-BapEnvironment `
-            -EnvironmentId $EnvironmentId | `
-            Select-Object -First 1
+	begin {
+		$envObj = Get-Environment -EnvironmentId $EnvironmentId |
+		Select-Object -First 1
 
-        if ($null -eq $envObj) {
-            $messageString = "The supplied EnvironmentId: <c='em'>$EnvironmentId</c> didn't return any matching environment details. Please verify that the EnvironmentId is correct - try running the <c='em'>Get-BapEnvironment</c> cmdlet."
-            Write-PSFMessage -Level Important -Message $messageString
-            Stop-PSFFunction -Message "Stopping because environment was NOT found based on the id." -Exception $([System.Exception]::new($($messageString -replace '<[^>]+>', '')))
-        }
+		$baseUri = $envObj.FnOEnvUri -replace '.com/', '.com'
 
-        if (Test-PSFFunctionInterrupt) { return }
+		$objSecureToken = Get-BapAccessToken -ResourceUrl $baseUri
+		$tokenFnoOdataValue = ConvertFrom-SecureString -AsPlainText `
+			-SecureString $objSecureToken
 
-        $baseUri = $envObj.FnOEnvUri -replace '.com/', '.com'
+		$hashHeadersFnO = @{
+			"Authorization" = "Bearer $($tokenFnoOdataValue)"
+			"Content-Type"  = "application/json;charset=utf-8"
+		}
 
-        $secureToken = Get-BapAccessToken -ResourceUrl $baseUri
-        $tokenFnoOdataValue = ConvertFrom-SecureString -AsPlainText -SecureString $secureToken
+		$objUser = Get-FscmUser `
+			-EnvironmentId $envObj.PpacEnvId `
+			-User $MappedUser | `
+			Select-Object -First 1
 
-        $headersFnO = @{
-            "Authorization" = "Bearer $($tokenFnoOdataValue)"
-            "Content-Type"  = "application/json;charset=utf-8"
-        }
+		if (Test-PSFFunctionInterrupt) { return }
 
-        $userObj = Get-FscmUser `
-            -EnvironmentId $envObj.PpacEnvId `
-            -User $MappedUser | `
-            Select-Object -First 1
+		if ($null -eq $objUser) {
+			$messageString = "The supplied MappedUser: <c='em'>$MappedUser</c> is not a user in the Finance and Operations environment. Please verify that the user exists - try running the <c='em'>Get-FscmUser</c> cmdlet."
+			Write-PSFMessage -Level Important `
+				-Message $messageString
 
-        if (Test-PSFFunctionInterrupt) { return }
+			Stop-PSFFunction -Message "Stopping because user was NOT found based on the supplied value." `
+				-Exception $([System.Exception]::new($($messageString -replace '<[^>]+>', '')))
 
-        if ($null -eq $userObj) {
-            $messageString = "The supplied MappedUser: <c='em'>$MappedUser</c> is not a user in the Finance and Operations environment. Please verify that the user exists - try running the <c='em'>Get-FscmUser</c> cmdlet."
-            Write-PSFMessage -Level Important -Message $messageString
-            Stop-PSFFunction -Message "Stopping because user was NOT found based on the supplied value." -Exception $([System.Exception]::new($($messageString -replace '<[^>]+>', '')))
-            return
-        }
+			return
+		}
 
-        $existingApp = Get-FscmEntraApplication `
-            -EnvironmentId $envObj.PpacEnvId `
-            -ClientId $ClientId | `
-            Select-Object -First 1
+		$objExistingApp = Get-FscmEntraApplication `
+			-EnvironmentId $envObj.PpacEnvId `
+			-ClientId $ClientId | `
+			Select-Object -First 1
 
-        if (Test-PSFFunctionInterrupt) { return }
+		if (Test-PSFFunctionInterrupt) { return }
 
-        if ($null -ne $existingApp) {
-            $messageString = "The supplied ClientId: <c='em'>$ClientId</c> is already registered in the Finance and Operations environment. Please verify that the ClientId is correct - try running the <c='em'>Get-FscmEntraApplication</c> cmdlet."
-            Write-PSFMessage -Level Important -Message $messageString
-            Stop-PSFFunction -Message "Stopping because Entra application already exists." -Exception $([System.Exception]::new($($messageString -replace '<[^>]+>', '')))
-            return
-        }
-    }
+		if (-not ($null -eq $objExistingApp)) {
+			$messageString = "The supplied ClientId: <c='em'>$ClientId</c> is already registered in the Finance and Operations environment. Please verify that the ClientId is correct - try running the <c='em'>Get-FscmEntraApplication</c> cmdlet."
+			Write-PSFMessage -Level Important `
+				-Message $messageString
 
-    process {
-        if (Test-PSFFunctionInterrupt) { return }
+			Stop-PSFFunction -Message "Stopping because Entra application already exists." `
+				-Exception $([System.Exception]::new($($messageString -replace '<[^>]+>', '')))
 
-        if ([string]::IsNullOrEmpty($Name)) {
-            $Name = $ClientId
-        }
-        
-        $payload = [PsCustomObject][ordered]@{
-            "AADClientId" = $ClientId
-            "UserId"      = $userObj.FscmUserId
-            "Name"        = $Name
-        } | ConvertTo-Json
+			return
+		}
+	}
 
-        Invoke-RestMethod -Method Post `
-            -Uri ($baseUri + '/data/SysAADClients') `
-            -Headers $headersFnO `
-            -Body $payload `
-            -ContentType $headersFnO.'Content-Type' `
-            -StatusCodeVariable statusAddApp > $null 4> $null
+	process {
+		if (Test-PSFFunctionInterrupt) { return }
 
-        if (-not $statusAddApp -like "2*") {
-            $messageString = "Something went wrong when registering the Entra application: <c='em'>$ClientId</c> mapped to user: <c='em'>$($userObj.FscmUserId)</c>. HTTP Status Code: <c='em'>$statusAddApp</c>. Please investigate."
-            Write-PSFMessage -Level Warning -Message $messageString
-        }
+		if ([string]::IsNullOrEmpty($Name)) {
+			$Name = $ClientId
+		}
 
-        Get-FscmEntraApplication `
-            -EnvironmentId $envObj.PpacEnvId `
-            -ClientId $ClientId
-    }
+		$payload = [PsCustomObject][ordered]@{
+			"AADClientId" = $ClientId
+			"UserId"      = $objUser.FscmUserId
+			"Name"        = $Name
+		} | ConvertTo-Json
 
-    end {
+		Invoke-RestMethod -Method Post `
+			-Uri ($baseUri + '/data/SysAADClients') `
+			-Headers $hashHeadersFnO `
+			-Body $payload `
+			-ContentType $hashHeadersFnO.'Content-Type' `
+			-StatusCodeVariable statusAddApp > $null 4> $null
 
-    }
+		if (-not ($statusAddApp -like "2*")) {
+			$messageString = "Something went wrong when registering the Entra application: <c='em'>$ClientId</c> mapped to user: <c='em'>$($objUser.FscmUserId)</c>. HTTP Status Code: <c='em'>$statusAddApp</c>. Please investigate."
+			Write-PSFMessage -Level Warning `
+				-Message $messageString
+		}
+
+		Get-FscmEntraApplication `
+			-EnvironmentId $envObj.PpacEnvId `
+			-ClientId $ClientId
+	}
+
+	end {
+
+	}
 }
