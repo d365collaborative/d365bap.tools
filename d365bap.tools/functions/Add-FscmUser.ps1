@@ -56,14 +56,16 @@
 function Add-FscmUser {
 	[Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSUseShouldProcessForStateChangingFunctions", "")]
 	[CmdletBinding()]
+	[OutputType([void])]
 	param (
 		[Parameter (Mandatory = $true)]
+		[ValidateNotNullOrEmpty()]
 		[string] $EnvironmentId,
 
 		[Parameter (Mandatory = $true)]
+		[ValidateNotNullOrEmpty()]
 		[string] $User,
 
-		[Alias('RoleName')]
 		[string] $Role = "System user",
 
 		[switch] $RemapExisting
