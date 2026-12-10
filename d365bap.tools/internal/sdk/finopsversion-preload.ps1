@@ -129,7 +129,12 @@
 					$bapTokenResult = Get-AzAccessToken -ResourceUrl 'https://service.powerapps.com/' `
 						-ErrorAction Stop
 
-					$bapToken = $bapTokenResult.Token
+					$bapToken = if ($bapTokenResult.Token -is [securestring]) {
+						[Net.NetworkCredential]::new('', $bapTokenResult.Token).Password
+					}
+					else {
+						$bapTokenResult.Token
+					}
 					$jobContext = Get-AzContext -ErrorAction SilentlyContinue
 					if (-not ($null -eq $jobContext)) {
 						$accountId = "$($jobContext.Account.Id)"
@@ -147,7 +152,7 @@
 				$envs = Invoke-RestMethod -Method Get `
 					-Uri $environmentsUrl `
 					-Headers $hashBapHeaders `
-					-TimeoutSeconds 60 |
+					-ConnectionTimeoutSeconds 60 |
 				Select-Object -ExpandProperty value
 
 				$colFinopsEnvs = @(
@@ -171,7 +176,12 @@
 					$dvResult = Get-AzAccessToken -ResourceUrl $authEnvUri `
 						-ErrorAction Stop
 
-					$dataverseToken = $dvResult.Token
+					$dataverseToken = if ($dvResult.Token -is [securestring]) {
+						[Net.NetworkCredential]::new('', $dvResult.Token).Password
+					}
+					else {
+						$dvResult.Token
+					}
 				}
 
 				if ([string]::IsNullOrWhiteSpace($dataverseToken)) { return }
@@ -188,7 +198,7 @@
 				$colVersions = Invoke-RestMethod -Method Get `
 					-Uri 'https://developertools.powerplatform.microsoft.com/api/clientmetadata/finopsversions' `
 					-Headers $hashDevHeaders `
-					-TimeoutSeconds 60
+					-ConnectionTimeoutSeconds 60
 
 				if (($null -eq $colVersions) `
 						-or (@($colVersions).Count -eq 0)) { return }
@@ -204,7 +214,7 @@
 						$trackBuilds = Invoke-RestMethod -Method Get `
 							-Uri $buildsUrl `
 							-Headers $hashDevHeaders `
-							-TimeoutSeconds 60
+							-ConnectionTimeoutSeconds 60
 
 						if ((-not ($null -eq $trackBuilds)) `
 								-and (@($trackBuilds).Count -gt 0)) { $hashBuilds["$($itemEntry.appBuild)"] = @($trackBuilds) }
