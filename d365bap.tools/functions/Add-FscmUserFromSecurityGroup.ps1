@@ -49,15 +49,16 @@
 function Add-FscmUserFromSecurityGroup {
 	[Diagnostics.CodeAnalysis.SuppressMessageAttribute("PSUseShouldProcessForStateChangingFunctions", "")]
 	[CmdletBinding()]
+	[OutputType([void])]
 	param (
 		[Parameter (Mandatory = $true)]
+		[ValidateNotNullOrEmpty()]
 		[string] $EnvironmentId,
 
 		[Parameter (Mandatory = $true)]
-		[Alias('EntraGroup')]
+		[ValidateNotNullOrEmpty()]
 		[string] $SecurityGroup,
 
-		[Alias('RoleName')]
 		[string] $Role = "System user",
 
 		[switch] $RemapExisting
