@@ -2,78 +2,76 @@
 <#
     .SYNOPSIS
         Refresh all Data Management Framework entity metadata in a Finance and Operations environment.
-        
+
     .DESCRIPTION
-        Invokes the InitializeDataManagement OData action on the DataManagementDefinitionGroups entity, which refreshes all Data Management Framework (DMF) entities in the Finance and Operations environment.
-        
+        Invokes the InitializeDataManagement OData action on the DataManagementDefinitionGroups entity, which refreshes all DMF entity metadata in the Finance and Operations environment. The environment must exist. A failed request stops with a warning.
+
     .PARAMETER EnvironmentId
-        The ID of the environment to refresh DMF entity metadata in.
-        
-        Can be either the environment name, the environment GUID (PPAC) or the LCS environment ID.
-        
+        Environment name, environment GUID (PPAC), or LCS environment ID. Must not be empty.
+
     .EXAMPLE
         PS C:\> Invoke-FscmDmfEntityMetadataRefresh -EnvironmentId "ContosoEnv"
-        
-        This command refreshes all DMF entity metadata in the environment "ContosoEnv".
-        
+
+        Refreshes all DMF entity metadata in the environment.
+        It uses -EnvironmentId "ContosoEnv" to select the environment.
+
     .NOTES
         Author: Mötz Jensen (@Splaxi)
+
+    .LINK
+        about_d365bap.tools.Fscm
 #>
 function Invoke-FscmDmfEntityMetadataRefresh {
-    [CmdletBinding()]
-    param (
-        [Parameter (Mandatory = $true)]
-        [string] $EnvironmentId
-    )
+	[CmdletBinding()]
+	param (
+		[Parameter (Mandatory = $true)]
+		[string] $EnvironmentId
+	)
 
-    begin {
-        # Make sure all *BapEnvironment* cmdlets will validate that the environment exists prior running anything.
-        $envObj = Get-BapEnvironment `
-            -EnvironmentId $EnvironmentId | `
-            Select-Object -First 1
+	begin {
+		$envObj = Get-Environment -EnvironmentId $EnvironmentId |
+		Select-Object -First 1
 
-        if ($null -eq $envObj) {
-            $messageString = "The supplied EnvironmentId: <c='em'>$EnvironmentId</c> didn't return any matching environment details. Please verify that the EnvironmentId is correct - try running the <c='em'>Get-BapEnvironment</c> cmdlet."
-            Write-PSFMessage -Level Important -Message $messageString
-            Stop-PSFFunction -Message "Stopping because environment was NOT found based on the id." -Exception $([System.Exception]::new($($messageString -replace '<[^>]+>', '')))
-        }
+		$baseUri = $envObj.FnOEnvUri -replace '.com/', '.com'
 
-        if (Test-PSFFunctionInterrupt) { return }
+		$objSecureToken = Get-BapAccessToken -ResourceUrl $baseUri
+		$tokenFnoOdataValue = ConvertFrom-SecureString -AsPlainText `
+			-SecureString $objSecureToken
 
-        $baseUri = $envObj.FnOEnvUri -replace '.com/', '.com'
+		$hashHeadersFnO = @{
+			"Authorization" = "Bearer $($tokenFnoOdataValue)"
+			"Content-Type"  = "application/json;charset=utf-8"
+		}
+	}
 
-        $secureToken = Get-BapAccessToken -ResourceUrl $baseUri
-        $tokenFnoOdataValue = ConvertFrom-SecureString -AsPlainText -SecureString $secureToken
+	process {
+		if (Test-PSFFunctionInterrupt) { return }
 
-        $headersFnO = @{
-            "Authorization" = "Bearer $($tokenFnoOdataValue)"
-            "Content-Type"  = "application/json;charset=utf-8"
-        }
-    }
+		$localUri = $baseUri + '/data/DataManagementDefinitionGroups/Microsoft.Dynamics.DataEntities.InitializeDataManagement'
 
-    process {
-        if (Test-PSFFunctionInterrupt) { return }
+		Write-PSFMessage -Level Verbose `
+			-Message "Invoking the DMF InitializeDataManagement OData action."
 
-        $localUri = $baseUri + '/data/DataManagementDefinitionGroups/Microsoft.Dynamics.DataEntities.InitializeDataManagement'
+		Invoke-RestMethod -Method Post `
+			-Uri $localUri `
+			-Headers $hashHeadersFnO `
+			-Body '{}' `
+			-ContentType $hashHeadersFnO.'Content-Type' `
+			-StatusCodeVariable statusInit > $null 4> $null
 
-        Write-PSFMessage -Level Verbose -Message "Invoking the DMF InitializeDataManagement OData action."
+		if (-not ($statusInit -like "2*")) {
+			$messageString = "Something went wrong while refreshing the DMF entity metadata in the Dynamics 365 ERP environment. HTTP Status Code: <c='em'>$statusInit</c>. Please investigate."
+			Write-PSFMessage -Level Warning `
+				-Message $messageString
 
-        Invoke-RestMethod -Method Post `
-            -Uri $localUri `
-            -Headers $headersFnO `
-            -Body '{}' `
-            -ContentType $headersFnO.'Content-Type' `
-            -StatusCodeVariable statusInit > $null 4> $null
+			Stop-PSFFunction -Message "Stopping because the DMF metadata refresh could not be invoked." `
+				-Exception $([System.Exception]::new($($messageString -replace '<[^>]+>', '')))
 
-        if (-not $statusInit -like "2*") {
-            $messageString = "Something went wrong while refreshing the DMF entity metadata in the Dynamics 365 ERP environment. HTTP Status Code: <c='em'>$statusInit</c>. Please investigate."
-            Write-PSFMessage -Level Warning -Message $messageString
-            Stop-PSFFunction -Message "Stopping because the DMF metadata refresh could not be invoked." -Exception $([System.Exception]::new($($messageString -replace '<[^>]+>', '')))
-            return
-        }
-    }
+			return
+		}
+	}
 
-    end {
+	end {
 
-    }
+	}
 }
