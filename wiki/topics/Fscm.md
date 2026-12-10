@@ -32,6 +32,8 @@ Tokens are minted from your current [authentication](Auth) and returned in memor
 - Invoke-FscmRestService - call a REST service operation.
 - Invoke-FscmDmfEntityMetadataRefresh - refresh all DMF entity metadata, useful after model changes.
 
+Invoke-FscmOdataAction and Invoke-FscmRestService stop with a warning when the ERP answers with a non-2xx status, so a failed call is not mistaken for an empty result.
+
 ## Environment contents
 
 - Get-FscmEnvironmentVersion - the version numbers an environment runs.
@@ -43,6 +45,7 @@ The ERP has its own user and role store, separate from Dataverse security - see 
 
 - Add-FscmUser - create a user and assign a security role.
 - Add-FscmUserFromSecurityGroup - create users from an Entra security group.
+- Add-FscmSecurityRoleMember - assign one or more security roles to an existing user.
 - Get-FscmUser / Remove-FscmUser / Set-FscmUserAccess - inspect, remove, enable or disable.
 - Add-FscmEntraApplication / Get-FscmEntraApplication - register Entra applications with the ERP.
 

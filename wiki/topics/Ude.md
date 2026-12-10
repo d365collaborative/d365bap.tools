@@ -41,6 +41,8 @@ Temporary SQL credentials, requested from Dataverse and used without storing any
 - Set-UdeDbJitCache / Get-UdeDbJitCache / Clear-UdeDbJitCache - keep one request's credentials for the session; cached credentials complete from tab.
 - Start-UdeDbSsms - open SSMS with the cached credentials.
 
+Clear-UdeDbJitCache removes the expired entries and their stored SSMS credentials; -Force resets the whole cache and removes the stored SSMS credentials for Spartan jit users.
+
 ```pwsh
 Invoke-UdeDbQuery -EnvironmentId "es-ude-motz-01" -Query "SELECT DB_NAME() AS DatabaseName"
 ```
