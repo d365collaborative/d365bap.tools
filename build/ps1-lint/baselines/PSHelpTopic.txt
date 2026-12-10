@@ -167,6 +167,5 @@ Set-UdeDbJitCache.ps1
 Set-UdeEnvironmentInSession.ps1
 Start-UdeDatabaseRefresh.ps1
 Start-UdeDbSsms.ps1
-Switch-BapTenant.ps1
 Update-BapEnvironmentVirtualEntityMetadata.ps1
 Wait-PpacD365Operation.ps1
