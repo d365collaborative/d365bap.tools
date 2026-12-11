@@ -138,6 +138,7 @@
 		, 'Get-PpacEnvironmentRuleBasedPolicy'
 		, 'Get-PpacFinOpsAsset'
 		, 'Get-PpacFinOpsBuild'
+		, 'Get-PpacFinOpsCopyOperation'
 		, 'Get-PpacFinOpsPlatform'
 		, 'Get-PpacFinOpsVersion'
 		, 'Get-PpacRbacRole'
@@ -266,6 +267,7 @@
 		, 'Set-UdeDbJitCache'
 		, 'Set-UdeEnvironmentInSession'
 
+		, 'Start-PpacFinOpsPartialCopy'
 		, 'Start-UdeDatabaseRefresh'
 		, 'Start-UdeDbSsms'
 
@@ -274,6 +276,7 @@
 		, 'Update-BapEnvironmentVirtualEntityMetadata'
 
 		, 'Wait-PpacD365Operation'
+		, 'Wait-PpacFinOpsCopyOperation'
 		# BEGIN SDK EXPORTS
 		, 'Get-UnifiedEnvironmentMaintenance'
 		, 'Set-UnifiedEnvironmentMaintenance'
