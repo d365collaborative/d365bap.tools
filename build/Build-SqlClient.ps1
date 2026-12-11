@@ -46,15 +46,23 @@ try {
 	New-Item -ItemType Directory -Path $destination > $null
 	foreach ($entry in $assets.targets['net10.0'].GetEnumerator()) {
 		$package = Join-Path $packageRoot $assets.libraries[$entry.Key].path
+		# Before 8.0 the platform-neutral Microsoft.Data.SqlClient.dll was a stub next to the real runtime builds. From 8.0 it is the only build.
+		$hasRuntimeSqlClient = @(@($entry.Value['runtimeTargets'].Keys) -like '*/Microsoft.Data.SqlClient.dll').Count -gt 0
 		foreach ($assetGroup in @('runtime', 'runtimeTargets')) {
 			foreach ($asset in $entry.Value[$assetGroup].Keys) {
 				if (-not $asset.EndsWith('.dll')) { continue }
 				$relativePath = if ($asset.StartsWith('runtimes/')) { $asset } else { [IO.Path]::GetFileName($asset) }
-				if ($relativePath -eq 'Microsoft.Data.SqlClient.dll') { continue }
+				if ($relativePath -eq 'Microsoft.Data.SqlClient.dll' -and $hasRuntimeSqlClient) { continue }
 				$target = Join-Path $destination $relativePath
 				New-Item -ItemType Directory -Path (Split-Path $target) -Force > $null
 				Copy-Item -LiteralPath (Join-Path $package $asset) -Destination $target -Force
 			}
+		}
+	}
+	foreach ($platform in @('win', 'unix')) {
+		$platformSqlClient = Get-ChildItem -LiteralPath (Join-Path $destination "runtimes/$platform/lib") -Recurse -Filter 'Microsoft.Data.SqlClient.dll' -File -ErrorAction Ignore
+		if (-not (Test-Path -LiteralPath (Join-Path $destination 'Microsoft.Data.SqlClient.dll')) -and -not $platformSqlClient) {
+			throw "The SQL client bundle has no Microsoft.Data.SqlClient.dll for $platform."
 		}
 	}
 
