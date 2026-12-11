@@ -45,7 +45,7 @@ jobs:
         $changed = @(git diff --no-renames --name-only $env:BEFORE $env:GITHUB_SHA)
         if ($LASTEXITCODE -ne 0) { throw 'Could not compare the push commits.' }
         $releasePaths = @($changed | Where-Object {
-          $_ -match '^d365bap\.tools/(functions/|internal/|xml/|en-us/|d365bap\.tools\.(psd1|psm1)$)'
+          $_ -match '^(d365bap\.tools/(functions/|internal/|xml/|en-us/|bin/|d365bap\.tools\.(psd1|psm1)$)|build/(vsts-build|Build-SqlClient|Build-PowerPlatformSdk)\.ps1$)'
         })
         "publish=$($releasePaths.Count -gt 0)".ToLowerInvariant() >> $env:GITHUB_OUTPUT
         Write-Host "Release paths: $($releasePaths -join ', ')"
@@ -277,7 +277,7 @@ jobs:
         $newer = @(git diff --no-renames --name-only $env:GITHUB_SHA FETCH_HEAD)
         if ($LASTEXITCODE -ne 0) { throw 'Could not compare against current main.' }
         $runtimeChanges = @($newer | Where-Object {
-          $_ -match '^d365bap\.tools/(functions/|internal/|xml/|en-us/|d365bap\.tools\.(psd1|psm1)$)'
+          $_ -match '^(d365bap\.tools/(functions/|internal/|xml/|en-us/|bin/|d365bap\.tools\.(psd1|psm1)$)|build/(vsts-build|Build-SqlClient|Build-PowerPlatformSdk)\.ps1$)'
         })
         if ($runtimeChanges.Count -gt 0) {
           'publish=false' >> $env:GITHUB_OUTPUT
